@@ -132,17 +132,22 @@ document.addEventListener('DOMContentLoaded', () => {
             zoom: 12
         });
 
-        // 1. High-Performance Esri World Street Map Layer (Backed by Enterprise CDN, never blocks localhost)
+        // 1. High-Performance Esri World Street Map Layer (No API Key Required, Fast Enterprise CDN)
         const esriStreetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS'
+            attribution: 'Tiles &copy; Esri &mdash; StreetMap'
         });
 
-        // 2. High-Performance CartoDB Voyager Layer
-        const cartoVoyagerLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        // 2. High-Performance Esri Satellite Imagery Layer (No API Key Required)
+        const esriSatelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
-            subdomains: 'abcd',
-            attribution: '&copy; CARTO &copy; OpenStreetMap'
+            attribution: 'Tiles &copy; Esri &mdash; Satellite'
+        });
+
+        // 3. Esri Topographic Layer (No API Key Required)
+        const esriTopoLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri &mdash; Topographic'
         });
 
         // Add default street layer
@@ -150,8 +155,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Add layer switcher control
         L.control.layers({
-            "Street Map (Fast)": esriStreetLayer,
-            "Voyager Map": cartoVoyagerLayer
+            "Street Map": esriStreetLayer,
+            "Satellite View": esriSatelliteLayer,
+            "Topographic": esriTopoLayer
         }, null, { position: 'topright' }).addTo(leafletMap);
 
         const markersLayer = L.layerGroup().addTo(leafletMap);
@@ -422,11 +428,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.querySelectorAll('.btn-request-donor').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const donorName = btn.getAttribute('data-donor-name');
+                        const donorId = btn.getAttribute('data-donor-id');
                         if (!auth.isAuthenticated()) {
                             alert(`To send an emergency blood request to ${donorName}, please Sign In to your account.`);
                             window.location.href = 'login.html';
                         } else {
-                            alert(`Emergency Request Flow (Phase 7): Ready to request blood from ${donorName}. This connects to the hospital verification workflow.`);
+                            window.location.href = `requester/create-request.html?donor_id=${donorId}&donor_name=${encodeURIComponent(donorName)}`;
                         }
                     });
                 });

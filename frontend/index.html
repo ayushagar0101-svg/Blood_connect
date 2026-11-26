@@ -41,6 +41,14 @@
         <div class="container">
             <h1>Emergency Blood Donor Finder</h1>
             <p>Connecting eligible voluntary donors with families and hospitals using clinically verified matching rules and real-time proximity mapping.</p>
+            <div style="margin-top: 20px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+                <a href="requester/create-request.html" class="btn btn-primary" style="padding: 10px 22px; font-size: 14px; box-shadow: 0 4px 14px rgba(200, 16, 46, 0.4);">
+                    <i class="fa-solid fa-hand-holding-medical"></i> Raise Emergency Blood Request
+                </a>
+                <a href="requester/my-requests.html" class="btn btn-secondary" style="padding: 10px 18px; font-size: 14px; background: rgba(255, 255, 255, 0.9);">
+                    <i class="fa-solid fa-list-check"></i> My Requests
+                </a>
+            </div>
         </div>
     </section>
 
@@ -48,7 +56,7 @@
     <main class="container">
 
         <!-- Phase 5 & 6: Smart Compatibility Search Bar & Haversine Geolocation Card -->
-        <div class="search-hero-card">
+        <div id="searchSection" class="search-hero-card">
             <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
                 <div>
                     <h2 style="font-size: 20px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 10px;">
@@ -174,6 +182,38 @@
         </div>
 
         <div class="content-grid">
+
+            <!-- Phase 7: Emergency Blood Request Portal Card -->
+            <div class="card" style="border-left: 4px solid var(--accent);">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-hand-holding-medical"></i> Phase 7: Emergency Blood Request Portal
+                    </h2>
+                    <span id="phase7StatusBadge" class="badge-status badge-success">Active</span>
+                </div>
+
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                    Broadcast urgent patient blood requirements with doctor prescription upload for anti-fraud verification, urgency classification (Critical SOS / Urgent / Normal), and hospital GPS tracking.
+                </p>
+
+                <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px;">
+                    <div style="font-size: 13px; font-weight: 700; color: var(--secondary); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-shield-halved"></i> Verification &amp; SOS Broadcast:
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin: 0;">
+                        Prescription slips (JPG, PNG, PDF up to 5MB) uploaded by requesters are securely validated by our Multer verification engine before notifying nearby compatible donors.
+                    </p>
+                </div>
+
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <a href="requester/create-request.html" class="btn btn-primary">
+                        <i class="fa-solid fa-plus"></i> Create Blood Request
+                    </a>
+                    <a href="requester/my-requests.html" class="btn btn-secondary">
+                        <i class="fa-solid fa-list-check"></i> View My Requests
+                    </a>
+                </div>
+            </div>
 
             <!-- Phase 4: Donor Portal & Profile Management Card -->
             <div class="card" style="border-left: 4px solid var(--primary);">
@@ -319,12 +359,16 @@
                         <span><strong>Phase 5:</strong> Medical Blood Compatibility Matrix &amp; Smart Matching Engine (Verified)</span>
                     </li>
                     <li class="checklist-item">
-                        <span class="check-icon check-pending" id="phase6Check">6</span>
-                        <span><strong>Phase 6:</strong> Geolocation &amp; Radius Search (Haversine Formula + Map) (Current)</span>
+                        <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
+                        <span><strong>Phase 6:</strong> Geolocation &amp; Radius Search (Haversine Formula + Map) (Verified)</span>
                     </li>
                     <li class="checklist-item">
-                        <span class="check-icon check-pending">7-15</span>
-                        <span>Request Creation, Privacy Shield, Live Lifecycle, Cooldown, SOS Broadcast, Certificates &amp; PWA</span>
+                        <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
+                        <span><strong>Phase 7:</strong> Blood Request Creation &amp; Prescription Upload (Verified)</span>
+                    </li>
+                    <li class="checklist-item">
+                        <span class="check-icon check-pending">8-15</span>
+                        <span>Privacy Shield, Live Lifecycle, Cooldown, SOS Broadcast, Certificates, Camps &amp; PWA</span>
                     </li>
                 </ul>
             </div>
@@ -342,10 +386,10 @@
     <!-- Leaflet.js Interactive Map Script -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Scripts (with Cache-Busting Version Query) -->
-    <script src="js/config.js?v=20261110_02"></script>
-    <script src="js/api.js?v=20261110_02"></script>
-    <script src="js/auth.js?v=20261110_02"></script>
-    <script src="js/search.js?v=20261110_02"></script>
+    <script src="js/config.js?v=20261117_01"></script>
+    <script src="js/api.js?v=20261117_01"></script>
+    <script src="js/auth.js?v=20261117_01"></script>
+    <script src="js/search.js?v=20261117_01"></script>
     <script>
         const connectionBadge = document.getElementById('connectionBadge');
         const badgeText = document.getElementById('badgeText');

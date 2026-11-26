@@ -8,6 +8,7 @@ const { testConnection, getDatabaseStatus } = require('./config/db');
 // Route Imports
 const authRoutes = require('./routes/authRoutes');
 const donorRoutes = require('./routes/donorRoutes');
+const requestRoutes = require('./routes/requestRoutes');
 
 // Load environment variables
 dotenv.config();
@@ -23,6 +24,9 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// Static Uploads Serving (Prescription slips & documents)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Static Frontend Serving with No-Cache Headers for Development
 app.use(express.static(path.join(__dirname, '../frontend'), {
@@ -65,6 +69,9 @@ app.use('/api/auth', authRoutes);
 // Phase 4 Donor Profile & Management Routes
 app.use('/api/donor', donorRoutes);
 
+// Phase 7 Blood Request & Prescription Routes
+app.use('/api/requests', requestRoutes);
+
 // Start Server
 app.listen(PORT, async () => {
     console.log('==================================================');
@@ -74,6 +81,7 @@ app.listen(PORT, async () => {
     console.log(`🗄️  DB Status Check: http://localhost:${PORT}/api/db-status`);
     console.log(`🔐 Auth API: http://localhost:${PORT}/api/auth`);
     console.log(`🩸 Donor API: http://localhost:${PORT}/api/donor`);
+    console.log(`📋 Requests API: http://localhost:${PORT}/api/requests`);
     console.log('==================================================');
 
     // Test DB connection on startup (non-blocking)

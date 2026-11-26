@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>My Blood Requests - BloodConnect</title>
+    <!-- Font Awesome for Professional Monochromatic Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css?v=20261117_01">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="container nav-container">
+            <a href="../index.html" class="brand">
+                <i class="fa-solid fa-droplet brand-icon"></i>
+                Blood<span>Connect</span>
+            </a>
+            
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <a href="../index.html" class="btn btn-secondary" style="padding: 7px 14px; font-size: 13px;">
+                    <i class="fa-solid fa-house"></i> Home
+                </a>
+                <a href="create-request.html" class="btn btn-primary" style="padding: 7px 14px; font-size: 13px;">
+                    <i class="fa-solid fa-plus"></i> New Request
+                </a>
+                <div id="navAuthLinks"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container" style="margin-top: 32px; margin-bottom: 60px;">
+        
+        <!-- Header -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+            <div>
+                <a href="../index.html" style="font-size: 13px; color: var(--text-secondary); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Home
+                </a>
+                <h1 style="font-size: 26px; font-weight: 800; color: var(--secondary); display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-list-check"></i> My Emergency Blood Requests
+                </h1>
+                <p style="color: var(--text-secondary); font-size: 14px; margin-top: 4px;">
+                    Track real-time status, donor responses, and verification for your broadcasted requests.
+                </p>
+            </div>
+
+            <a href="create-request.html" class="btn btn-primary" style="padding: 10px 20px; font-size: 14px;">
+                <i class="fa-solid fa-plus"></i> Create Blood Request
+            </a>
+        </div>
+
+        <!-- Alert Notification Box -->
+        <div id="alertBox" class="alert"></div>
+
+        <!-- Request Summary Stats -->
+        <div class="stats-grid" style="margin-bottom: 24px;">
+            <div class="stat-card">
+                <span class="stat-number" id="statTotalRequests">0</span>
+                <span class="stat-label">Total Requests Raised</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="statOpenRequests" style="color: #2563EB;">0</span>
+                <span class="stat-label">Active / Open</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="statFulfilledRequests" style="color: var(--success);">0</span>
+                <span class="stat-label">Fulfilled</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number" id="statDonorResponses">0</span>
+                <span class="stat-label">Total Donor Responses</span>
+            </div>
+        </div>
+
+        <!-- Requests List Container -->
+        <div id="requestsListContainer">
+            <div style="text-align: center; padding: 50px 0; color: var(--text-secondary);">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 28px; margin-bottom: 12px; display: block; color: var(--primary);"></i>
+                Loading your blood requests...
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            BloodConnect &copy; 2026 | Saving Lives Together
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="../js/config.js?v=20261117_01"></script>
+    <script src="../js/api.js?v=20261117_01"></script>
+    <script src="../js/auth.js?v=20261117_01"></script>
+    <script src="../js/my-requests.js?v=20261117_01"></script>
+</body>
+</html>

@@ -48,17 +48,24 @@ const auth = {
         if (!navAuthContainer) return;
 
         const user = this.getUser();
-        const isInSubfolder = window.location.pathname.includes('/donor/') || window.location.pathname.includes('/requester/');
-        const donorPortalPath = isInSubfolder ? 'dashboard.html' : 'donor/dashboard.html';
-        const loginPath = isInSubfolder ? '../login.html' : 'login.html';
-        const registerPath = isInSubfolder ? '../register.html' : 'register.html';
+        const isInDonorSubfolder = window.location.pathname.includes('/donor/');
+        const isInRequesterSubfolder = window.location.pathname.includes('/requester/');
+        const prefix = (isInDonorSubfolder || isInRequesterSubfolder) ? '../' : '';
+
+        const donorPortalPath = isInDonorSubfolder ? 'dashboard.html' : `${prefix}donor/dashboard.html`;
+        const createRequestPath = isInRequesterSubfolder ? 'create-request.html' : `${prefix}requester/create-request.html`;
+        const myRequestsPath = isInRequesterSubfolder ? 'my-requests.html' : `${prefix}requester/my-requests.html`;
+        const loginPath = `${prefix}login.html`;
+        const registerPath = `${prefix}register.html`;
 
         if (user && this.isAuthenticated()) {
             const roleBadgeClass = user.role === 'hospital' 
                 ? 'badge-hospital' 
                 : user.role === 'admin' 
                     ? 'badge-admin' 
-                    : 'badge-donor';
+                    : user.role === 'requester'
+                        ? 'badge-hospital'
+                        : 'badge-donor';
 
             const roleIcon = user.role === 'hospital'
                 ? 'fa-hospital'
@@ -66,11 +73,16 @@ const auth = {
                     ? 'fa-hospital-user'
                     : 'fa-hand-holding-droplet';
 
-            const donorPortalBtn = (user.role === 'donor')
+            const portalBtn = (user.role === 'donor')
                 ? `<a href="${donorPortalPath}" class="btn btn-primary" style="padding: 6px 14px; font-size: 13px;">
                      <i class="fa-solid fa-gauge-high"></i> Donor Portal
                    </a>`
-                : '';
+                : `<a href="${createRequestPath}" class="btn btn-primary" style="padding: 6px 14px; font-size: 13px;">
+                     <i class="fa-solid fa-hand-holding-medical"></i> Raise Request
+                   </a>
+                   <a href="${myRequestsPath}" class="btn btn-secondary" style="padding: 6px 14px; font-size: 13px;">
+                     <i class="fa-solid fa-list-check"></i> My Requests
+                   </a>`;
 
             navAuthContainer.innerHTML = `
                 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
@@ -82,7 +94,7 @@ const auth = {
                             <i class="fa-solid ${roleIcon}"></i> ${user.role.toUpperCase()}
                         </span>
                     </div>
-                    ${donorPortalBtn}
+                    ${portalBtn}
                     <button id="btnLogout" class="btn btn-secondary" style="padding: 6px 14px; font-size: 13px;">
                         <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
                     </button>
