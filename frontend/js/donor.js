@@ -266,13 +266,220 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (result.ok && result.data.success) {
             showAlert(result.data.message || 'Profile saved successfully!', 'success');
             await loadDonorProfile();
+            await loadIncomingRequests();
         } else {
             const errorMsg = result.data?.message || result.error || 'Failed to save donor profile.';
             showAlert(errorMsg, 'error');
         }
     });
 
+    // =========================================================================
+    // Phase 8: Incoming Emergency Requests & Privacy Shield Handling
+    // =========================================================================
+    const incomingRequestsFeed = document.getElementById('incomingRequestsFeed');
+    const incomingRequestsCountBadge = document.getElementById('incomingRequestsCountBadge');
+
+    async function loadIncomingRequests() {
+        if (!incomingRequestsFeed) return;
+
+        try {
+            const result = await api.get('/responses/incoming');
+
+            if (!result.ok || !result.data.success) {
+                incomingRequestsFeed.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: var(--danger); font-size: 13px;">
+                        ${result.data?.message || 'Error checking incoming requests.'}
+                    </div>
+                `;
+                return;
+            }
+
+            if (!result.data.hasProfile) {
+                incomingRequestsCountBadge.textContent = 'Setup Required';
+                incomingRequestsCountBadge.className = 'badge-status badge-pending';
+                incomingRequestsFeed.innerHTML = `
+                    <div style="text-align: center; padding: 24px 16px; background: #F9FAFB; border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+                        <i class="fa-solid fa-address-card" style="font-size: 26px; color: var(--text-light); margin-bottom: 8px; display: block;"></i>
+                        <p style="font-size: 14px; font-weight: 600; color: var(--secondary); margin-bottom: 4px;">
+                            Complete your donor profile below
+                        </p>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin: 0;">
+                            Configure your blood group and medical screening below to receive live compatible emergency alerts.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            const requests = result.data.requests || [];
+            const count = requests.length;
+            incomingRequestsCountBadge.textContent = `${count} Matching`;
+            incomingRequestsCountBadge.className = count > 0 ? 'badge-status badge-success' : 'badge-status badge-pending';
+
+            if (count === 0) {
+                incomingRequestsFeed.innerHTML = `
+                    <div style="text-align: center; padding: 28px 16px; background: #F9FAFB; border-radius: var(--radius-md);">
+                        <i class="fa-solid fa-circle-check" style="font-size: 28px; color: var(--success); margin-bottom: 8px; display: block;"></i>
+                        <h4 style="font-size: 15px; font-weight: 700; color: var(--secondary); margin-bottom: 4px;">
+                            No Pending Emergency Requests Right Now
+                        </h4>
+                        <p style="font-size: 13px; color: var(--text-secondary); margin: 0;">
+                            You are clinically matched to donate for <strong>${result.data.canDonateTo.join(', ')}</strong> patients. We will notify you when a nearby hospital requests blood.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Render Requests
+            incomingRequestsFeed.innerHTML = requests.map(req => {
+                const isAccepted = (req.myResponseStatus === 'accepted');
+                const isRejected = (req.myResponseStatus === 'rejected');
+
+                let urgencyClass = 'badge-normal';
+                let urgencyText = 'Normal';
+                let urgencyIcon = 'fa-clock';
+                if (req.urgencyLevel === 'critical_sos') {
+                    urgencyClass = 'badge-sos';
+                    urgencyText = 'Critical SOS';
+                    urgencyIcon = 'fa-triangle-exclamation';
+                } else if (req.urgencyLevel === 'urgent') {
+                    urgencyClass = 'badge-urgent';
+                    urgencyText = 'Urgent';
+                    urgencyIcon = 'fa-circle-exclamation';
+                }
+
+                const distanceBadge = (req.distance_km !== null)
+                    ? `<span style="font-size: 12px; background: #FEF3C7; color: #92400E; padding: 3px 8px; border-radius: 4px; font-weight: 700;">
+                         <i class="fa-solid fa-route"></i> ${req.distance_km} km away
+                       </span>`
+                    : '';
+
+                const prescriptionLink = req.hasPrescription
+                    ? `<a href="http://localhost:5000${req.prescriptionUrl}" target="_blank" style="font-size: 12px; color: var(--primary); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+                         <i class="fa-solid fa-file-medical"></i> Verified Prescription Attached
+                       </a>`
+                    : `<span style="font-size: 12px; color: var(--text-light);"><i class="fa-solid fa-file-excel"></i> No Doctor Slip</span>`;
+
+                // Actions or Unlocked State
+                let actionHtml = '';
+                if (isAccepted) {
+                    actionHtml = `
+                        <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: var(--radius-md); padding: 12px 16px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                            <div>
+                                <span style="font-size: 13px; font-weight: 700; color: #065F46; display: flex; align-items: center; gap: 6px;">
+                                    <i class="fa-solid fa-shield-halved"></i> Accepted &bull; Privacy Shield Unlocked
+                                </span>
+                                <div style="font-size: 13px; color: var(--secondary); margin-top: 2px;">
+                                    Requester Contact: <strong>${req.requesterPhone}</strong> (${req.requesterName})
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <a href="tel:${req.requesterPhone}" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">
+                                    <i class="fa-solid fa-phone"></i> Call Now
+                                </a>
+                                <a href="https://wa.me/91${req.requesterPhone.replace(/\D/g, '').slice(-10)}" target="_blank" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; background: #25D366; color: #FFFFFF; border-color: #25D366;">
+                                    <i class="fa-solid fa-comment"></i> WhatsApp
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                } else if (isRejected) {
+                    actionHtml = `
+                        <div style="padding: 10px; background: #F3F4F6; border-radius: var(--radius-sm); margin-top: 12px; font-size: 12px; color: var(--text-light);">
+                            <i class="fa-solid fa-ban"></i> You declined this donation request.
+                        </div>
+                    `;
+                } else {
+                    actionHtml = `
+                        <div style="border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                            <span style="font-size: 12px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-shield-halved"></i> Privacy Shield: Your number is hidden until you accept
+                            </span>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" class="btn btn-primary btn-respond-request" data-req-id="${req.id}" data-action="accepted" style="padding: 8px 16px; font-size: 13px;">
+                                    <i class="fa-solid fa-circle-check"></i> Accept &amp; Donate
+                                </button>
+                                <button type="button" class="btn btn-secondary btn-respond-request" data-req-id="${req.id}" data-action="rejected" style="padding: 8px 14px; font-size: 13px; color: var(--danger);">
+                                    <i class="fa-solid fa-xmark"></i> Decline
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div style="background: #FFFFFF; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow-sm);">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <h3 style="font-size: 16px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 8px;">
+                                    <i class="fa-solid fa-user-injured"></i> Patient: ${req.patientName}
+                                </h3>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px;">
+                                    <span class="badge-status ${urgencyClass}" style="font-size: 11px; padding: 2px 8px;">
+                                        <i class="fa-solid ${urgencyIcon}"></i> ${urgencyText}
+                                    </span>
+                                    ${distanceBadge}
+                                    <span style="font-size: 12px; color: var(--text-secondary);">
+                                        <i class="fa-solid fa-hospital"></i> ${req.hospitalName}, ${req.hospitalCity}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="donor-blood-badge" style="width: 46px; height: 46px; font-size: 16px;">
+                                ${req.bloodGroup}
+                            </div>
+                        </div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--text-secondary); margin: 8px 0;">
+                            <div>
+                                Units Needed: <strong>${req.unitsRequired} Bag${req.unitsRequired > 1 ? 's' : ''}</strong> (${req.componentNeeded.toUpperCase()})
+                            </div>
+                            <div>
+                                ${prescriptionLink}
+                            </div>
+                        </div>
+
+                        ${actionHtml}
+                    </div>
+                `;
+            }).join('');
+
+            // Attach Click Listeners to Accept / Decline buttons
+            document.querySelectorAll('.btn-respond-request').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const reqId = btn.getAttribute('data-req-id');
+                    const action = btn.getAttribute('data-action');
+
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Processing...';
+
+                    const res = await api.post('/responses/respond', {
+                        requestId: reqId,
+                        action: action
+                    });
+
+                    if (res.ok && res.data.success) {
+                        showAlert(res.data.message, 'success');
+                        await loadIncomingRequests();
+                    } else {
+                        showAlert(res.data?.message || 'Error processing response.', 'error');
+                        await loadIncomingRequests();
+                    }
+                });
+            });
+
+        } catch (error) {
+            incomingRequestsFeed.innerHTML = `
+                <div style="text-align: center; padding: 20px; color: var(--danger); font-size: 13px;">
+                    Network error communicating with the response server.
+                </div>
+            `;
+        }
+    }
+
     // Initial Load
     await loadDonorProfile();
+    await loadIncomingRequests();
 });
 

@@ -189,8 +189,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                             <div>
                                 ${prescriptionHtml}
                             </div>
-                            <div style="font-size: 13px; color: var(--secondary); font-weight: 600;">
-                                <i class="fa-solid fa-users"></i> ${req.totalResponses} Donor${req.totalResponses === 1 ? '' : 's'} Contacted / Responded
+                            <div>
+                                ${req.totalResponses > 0 ? `
+                                    <button type="button" class="btn btn-secondary btn-toggle-responses" data-request-id="${req.id}" style="padding: 6px 14px; font-size: 13px; font-weight: 600;">
+                                        <i class="fa-solid fa-users-viewfinder"></i> View Responded Donors (${req.acceptedResponses} Accepted)
+                                    </button>
+                                ` : `
+                                    <span style="font-size: 13px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;">
+                                        <i class="fa-solid fa-bell"></i> Waiting for nearby donors to accept
+                                    </span>
+                                `}
+                            </div>
+                        </div>
+
+                        <!-- Expandable Responded Donors List Container -->
+                        <div id="responsesContainer_${req.id}" style="display: none; margin-top: 16px; padding: 14px; background: #F8FAFC; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+                            <div style="text-align: center; color: var(--text-secondary); font-size: 13px;">
+                                <i class="fa-solid fa-circle-notch fa-spin"></i> Loading responses...
                             </div>
                         </div>
                     </div>
@@ -204,6 +219,79 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             `;
         }).join('');
+
+        // Attach Toggle Responses Click Handlers
+        document.querySelectorAll('.btn-toggle-responses').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const reqId = btn.getAttribute('data-request-id');
+                const container = document.getElementById(`responsesContainer_${reqId}`);
+                if (!container) return;
+
+                if (container.style.display === 'block') {
+                    container.style.display = 'none';
+                    return;
+                }
+
+                container.style.display = 'block';
+                container.innerHTML = `
+                    <div style="text-align: center; color: var(--text-secondary); font-size: 13px;">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Loading responded donors...
+                    </div>
+                `;
+
+                const res = await api.get(`/responses/request/${reqId}`);
+                if (res.ok && res.data.success) {
+                    const responses = res.data.responses || [];
+                    if (responses.length === 0) {
+                        container.innerHTML = `<div style="font-size: 13px; color: var(--text-secondary);">No responses recorded yet.</div>`;
+                        return;
+                    }
+
+                    container.innerHTML = `
+                        <h4 style="font-size: 14px; font-weight: 700; color: var(--secondary); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-shield-halved"></i> Donors Responded to this Request (${responses.length})
+                        </h4>
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            ${responses.map(r => {
+                                const isAcc = (r.status === 'accepted');
+                                return `
+                                    <div style="background: #FFFFFF; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                                        <div>
+                                            <div style="font-weight: 700; color: var(--secondary); font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                                                <i class="fa-solid fa-circle-user"></i> ${r.donor.name}
+                                                <span class="badge-status ${isAcc ? 'badge-success' : 'badge-error'}" style="font-size: 11px; padding: 2px 6px;">
+                                                    ${isAcc ? 'ACCEPTED' : 'DECLINED'}
+                                                </span>
+                                            </div>
+                                            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 3px;">
+                                                Blood Group: <strong>${r.donor.bloodGroup || 'N/A'}</strong> &bull; City: ${r.donor.city || 'N/A'} &bull; Total Donations: ${r.donor.totalDonations}
+                                            </div>
+                                            <div style="font-size: 13px; color: ${isAcc ? 'var(--secondary)' : 'var(--text-light)'}; font-weight: 600; margin-top: 4px;">
+                                                <i class="fa-solid ${isAcc ? 'fa-phone' : 'fa-shield-halved'}"></i> Phone: <strong>${r.donor.phone}</strong>
+                                                ${isAcc ? '<span style="color: var(--success); font-size: 11px; margin-left: 6px;">(Privacy Shield Unlocked)</span>' : ''}
+                                            </div>
+                                        </div>
+
+                                        ${isAcc ? `
+                                            <div style="display: flex; gap: 8px;">
+                                                <a href="tel:${r.donor.phone}" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">
+                                                    <i class="fa-solid fa-phone"></i> Call Donor
+                                                </a>
+                                                <a href="https://wa.me/91${r.donor.phone.replace(/\\D/g, '').slice(-10)}" target="_blank" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; background: #25D366; color: #FFFFFF; border-color: #25D366;">
+                                                    <i class="fa-solid fa-comment"></i> WhatsApp
+                                                </a>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `<div style="font-size: 13px; color: var(--danger);">${res.data?.message || 'Error loading responses.'}</div>`;
+                }
+            });
+        });
 
         // Attach Cancel Click Handlers
         document.querySelectorAll('.btn-cancel-request').forEach(btn => {

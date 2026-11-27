@@ -9,6 +9,7 @@ const { testConnection, getDatabaseStatus } = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const donorRoutes = require('./routes/donorRoutes');
 const requestRoutes = require('./routes/requestRoutes');
+const responseRoutes = require('./routes/responseRoutes');
 
 // Load environment variables
 dotenv.config();
@@ -72,6 +73,9 @@ app.use('/api/donor', donorRoutes);
 // Phase 7 Blood Request & Prescription Routes
 app.use('/api/requests', requestRoutes);
 
+// Phase 8 Request Flow & Privacy Shield Response Routes
+app.use('/api/responses', responseRoutes);
+
 // Start Server
 app.listen(PORT, async () => {
     console.log('==================================================');
@@ -82,6 +86,7 @@ app.listen(PORT, async () => {
     console.log(`🔐 Auth API: http://localhost:${PORT}/api/auth`);
     console.log(`🩸 Donor API: http://localhost:${PORT}/api/donor`);
     console.log(`📋 Requests API: http://localhost:${PORT}/api/requests`);
+    console.log(`🛡️  Responses API: http://localhost:${PORT}/api/responses`);
     console.log('==================================================');
 
     // Test DB connection on startup (non-blocking)

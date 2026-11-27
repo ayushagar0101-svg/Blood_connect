@@ -65,9 +65,25 @@ const maskPhoneNumber = (phone) => {
     return `${visiblePart}*****`;
 };
 
+/**
+ * Returns array of patient blood groups that a specific donor can clinically donate to
+ * @param {string} donorGroup 
+ * @returns {string[]}
+ */
+const getRecipientGroupsForDonor = (donorGroup) => {
+    const recipientGroups = [];
+    for (const [recipient, donors] of Object.entries(RBC_COMPATIBILITY)) {
+        if (donors.includes(donorGroup)) {
+            recipientGroups.push(recipient);
+        }
+    }
+    return recipientGroups.length > 0 ? recipientGroups : [donorGroup];
+};
+
 module.exports = {
     RBC_COMPATIBILITY,
     getCompatibleDonors,
+    getRecipientGroupsForDonor,
     canDonate,
     isUniversalDonor,
     isUniversalRecipient,
