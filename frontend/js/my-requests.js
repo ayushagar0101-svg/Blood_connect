@@ -251,35 +251,86 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <h4 style="font-size: 14px; font-weight: 700; color: var(--secondary); margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
                             <i class="fa-solid fa-shield-halved"></i> Donors Responded to this Request (${responses.length})
                         </h4>
-                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <div style="display: flex; flex-direction: column; gap: 14px;">
                             ${responses.map(r => {
-                                const isAcc = (r.status === 'accepted');
+                                const st = r.status;
+                                const isAcc = ['accepted', 'en_route', 'at_hospital', 'completed'].includes(st);
+
+                                let statusBadgeText = st.replace('_', ' ').toUpperCase();
+                                let badgeClass = isAcc ? 'badge-success' : 'badge-error';
+
+                                // Stepper progress
+                                const step1Class = 'completed';
+                                const step2Class = (st === 'en_route') ? 'active' : (st === 'at_hospital' || st === 'completed') ? 'completed' : '';
+                                const step3Class = (st === 'at_hospital') ? 'active' : (st === 'completed') ? 'completed' : '';
+                                const step4Class = (st === 'completed') ? 'completed active' : '';
+
+                                let lineWidth = '0%';
+                                if (st === 'en_route') lineWidth = '33%';
+                                else if (st === 'at_hospital') lineWidth = '66%';
+                                else if (st === 'completed') lineWidth = '100%';
+
                                 return `
-                                    <div style="background: #FFFFFF; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                                        <div>
-                                            <div style="font-weight: 700; color: var(--secondary); font-size: 14px; display: flex; align-items: center; gap: 6px;">
-                                                <i class="fa-solid fa-circle-user"></i> ${r.donor.name}
-                                                <span class="badge-status ${isAcc ? 'badge-success' : 'badge-error'}" style="font-size: 11px; padding: 2px 6px;">
-                                                    ${isAcc ? 'ACCEPTED' : 'DECLINED'}
-                                                </span>
+                                    <div style="background: #FFFFFF; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px; box-shadow: var(--shadow-sm);">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                                            <div>
+                                                <div style="font-weight: 700; color: var(--secondary); font-size: 15px; display: flex; align-items: center; gap: 8px;">
+                                                    <i class="fa-solid fa-circle-user"></i> ${r.donor.name}
+                                                    <span class="badge-status ${badgeClass}" style="font-size: 11px; padding: 3px 8px;">
+                                                        ${statusBadgeText}
+                                                    </span>
+                                                </div>
+                                                <div style="font-size: 12px; color: var(--text-secondary); margin-top: 3px;">
+                                                    Blood Group: <strong>${r.donor.bloodGroup || 'N/A'}</strong> &bull; City: ${r.donor.city || 'N/A'} &bull; Total Donations: ${r.donor.totalDonations}
+                                                </div>
+                                                <div style="font-size: 13px; color: ${isAcc ? 'var(--secondary)' : 'var(--text-light)'}; font-weight: 600; margin-top: 5px;">
+                                                    <i class="fa-solid ${isAcc ? 'fa-phone' : 'fa-shield-halved'}"></i> Phone: <strong>${r.donor.phone}</strong>
+                                                    ${isAcc ? '<span style="color: var(--success); font-size: 11px; margin-left: 6px;">(Privacy Shield Unlocked)</span>' : ''}
+                                                </div>
                                             </div>
-                                            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 3px;">
-                                                Blood Group: <strong>${r.donor.bloodGroup || 'N/A'}</strong> &bull; City: ${r.donor.city || 'N/A'} &bull; Total Donations: ${r.donor.totalDonations}
-                                            </div>
-                                            <div style="font-size: 13px; color: ${isAcc ? 'var(--secondary)' : 'var(--text-light)'}; font-weight: 600; margin-top: 4px;">
-                                                <i class="fa-solid ${isAcc ? 'fa-phone' : 'fa-shield-halved'}"></i> Phone: <strong>${r.donor.phone}</strong>
-                                                ${isAcc ? '<span style="color: var(--success); font-size: 11px; margin-left: 6px;">(Privacy Shield Unlocked)</span>' : ''}
-                                            </div>
+
+                                            ${isAcc && st !== 'completed' ? `
+                                                <div style="display: flex; gap: 8px;">
+                                                    <a href="tel:${r.donor.phone}" class="btn btn-primary" style="padding: 7px 14px; font-size: 12px;">
+                                                        <i class="fa-solid fa-phone"></i> Call Donor
+                                                    </a>
+                                                    <a href="https://wa.me/91${r.donor.phone.replace(/\\D/g, '').slice(-10)}" target="_blank" class="btn btn-secondary" style="padding: 7px 14px; font-size: 12px; background: #25D366; color: #FFFFFF; border-color: #25D366;">
+                                                        <i class="fa-solid fa-comment"></i> WhatsApp
+                                                    </a>
+                                                </div>
+                                            ` : ''}
                                         </div>
 
                                         ${isAcc ? `
-                                            <div style="display: flex; gap: 8px;">
-                                                <a href="tel:${r.donor.phone}" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">
-                                                    <i class="fa-solid fa-phone"></i> Call Donor
-                                                </a>
-                                                <a href="https://wa.me/91${r.donor.phone.replace(/\\D/g, '').slice(-10)}" target="_blank" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; background: #25D366; color: #FFFFFF; border-color: #25D366;">
-                                                    <i class="fa-solid fa-comment"></i> WhatsApp
-                                                </a>
+                                            <!-- Phase 9: Real-time Transit Stepper for Requester -->
+                                            <div class="stepper-container" style="margin-top: 14px; margin-bottom: 0;">
+                                                <div class="stepper-header" style="margin-bottom: 10px;">
+                                                    <span><i class="fa-solid fa-route"></i> Live Donor Transit Progress</span>
+                                                    <span style="font-size: 11px; text-transform: uppercase; color: var(--primary); font-weight: 700;">
+                                                        Status: ${st.replace('_', ' ')}
+                                                    </span>
+                                                </div>
+                                                <div class="donation-stepper">
+                                                    <div class="stepper-line">
+                                                        <div class="stepper-line-progress" style="width: ${lineWidth};"></div>
+                                                    </div>
+                                                    <div class="stepper-step ${step1Class}">
+                                                        <div class="step-icon-circle"><i class="fa-solid fa-check"></i></div>
+                                                        <span class="step-label">1. Confirmed</span>
+                                                    </div>
+                                                    <div class="stepper-step ${step2Class}">
+                                                        <div class="step-icon-circle"><i class="fa-solid fa-person-walking"></i></div>
+                                                        <span class="step-label">2. En Route</span>
+                                                    </div>
+                                                    <div class="stepper-step ${step3Class}">
+                                                        <div class="step-icon-circle"><i class="fa-solid fa-hospital"></i></div>
+                                                        <span class="step-label">3. At Hospital</span>
+                                                    </div>
+                                                    <div class="stepper-step ${step4Class}">
+                                                        <div class="step-icon-circle"><i class="fa-solid fa-medal"></i></div>
+                                                        <span class="step-label">4. Completed</span>
+                                                    </div>
+                                                </div>
                                             </div>
                                         ` : ''}
                                     </div>

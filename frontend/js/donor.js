@@ -361,14 +361,55 @@ document.addEventListener('DOMContentLoaded', async () => {
                        </a>`
                     : `<span style="font-size: 12px; color: var(--text-light);"><i class="fa-solid fa-file-excel"></i> No Doctor Slip</span>`;
 
-                // Actions or Unlocked State
+                // Actions or Unlocked State with Phase 9 Live Stepper
                 let actionHtml = '';
-                if (isAccepted) {
+                const isAcceptedLifecycle = ['accepted', 'en_route', 'at_hospital', 'completed'].includes(req.myResponseStatus);
+
+                if (isAcceptedLifecycle) {
+                    const st = req.myResponseStatus;
+                    const step1Class = 'completed';
+                    const step2Class = (st === 'en_route') ? 'active' : (st === 'at_hospital' || st === 'completed') ? 'completed' : '';
+                    const step3Class = (st === 'at_hospital') ? 'active' : (st === 'completed') ? 'completed' : '';
+                    const step4Class = (st === 'completed') ? 'completed active' : '';
+
+                    let lineWidth = '0%';
+                    if (st === 'en_route') lineWidth = '33%';
+                    else if (st === 'at_hospital') lineWidth = '66%';
+                    else if (st === 'completed') lineWidth = '100%';
+
+                    let transitBtnHtml = '';
+                    if (st === 'accepted') {
+                        transitBtnHtml = `
+                            <button type="button" class="btn btn-primary btn-update-transit" data-response-id="${req.myResponseId}" data-status="en_route" style="padding: 7px 16px; font-size: 13px;">
+                                <i class="fa-solid fa-person-walking"></i> I am En Route (On My Way)
+                            </button>
+                        `;
+                    } else if (st === 'en_route') {
+                        transitBtnHtml = `
+                            <button type="button" class="btn btn-primary btn-update-transit" data-response-id="${req.myResponseId}" data-status="at_hospital" style="padding: 7px 16px; font-size: 13px;">
+                                <i class="fa-solid fa-hospital"></i> Reached Hospital / Blood Bank
+                            </button>
+                        `;
+                    } else if (st === 'at_hospital') {
+                        transitBtnHtml = `
+                            <button type="button" class="btn btn-primary btn-update-transit" data-response-id="${req.myResponseId}" data-status="completed" style="padding: 7px 16px; font-size: 13px; background: #059669; border-color: #059669;">
+                                <i class="fa-solid fa-circle-check"></i> Confirm Donation Completed
+                            </button>
+                        `;
+                    } else if (st === 'completed') {
+                        transitBtnHtml = `
+                            <span class="badge-status badge-success" style="font-size: 13px; padding: 6px 14px;">
+                                <i class="fa-solid fa-medal"></i> Blood Donation Completed &bull; Life Saved!
+                            </span>
+                        `;
+                    }
+
                     actionHtml = `
+                        <!-- Contact Unlocked Strip -->
                         <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: var(--radius-md); padding: 12px 16px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                             <div>
                                 <span style="font-size: 13px; font-weight: 700; color: #065F46; display: flex; align-items: center; gap: 6px;">
-                                    <i class="fa-solid fa-shield-halved"></i> Accepted &bull; Privacy Shield Unlocked
+                                    <i class="fa-solid fa-shield-halved"></i> Privacy Shield Unlocked
                                 </span>
                                 <div style="font-size: 13px; color: var(--secondary); margin-top: 2px;">
                                     Requester Contact: <strong>${req.requesterPhone}</strong> (${req.requesterName})
@@ -381,6 +422,46 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <a href="https://wa.me/91${req.requesterPhone.replace(/\D/g, '').slice(-10)}" target="_blank" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; background: #25D366; color: #FFFFFF; border-color: #25D366;">
                                     <i class="fa-solid fa-comment"></i> WhatsApp
                                 </a>
+                            </div>
+                        </div>
+
+                        <!-- Phase 9: Live Progress Stepper -->
+                        <div class="stepper-container">
+                            <div class="stepper-header">
+                                <span><i class="fa-solid fa-route"></i> Live Donation Progress Tracker</span>
+                                <span style="font-size: 11px; text-transform: uppercase; color: var(--text-secondary);">Stage: <strong>${st.replace('_', ' ')}</strong></span>
+                            </div>
+
+                            <div class="donation-stepper">
+                                <div class="stepper-line">
+                                    <div class="stepper-line-progress" style="width: ${lineWidth};"></div>
+                                </div>
+
+                                <div class="stepper-step ${step1Class}">
+                                    <div class="step-icon-circle"><i class="fa-solid fa-check"></i></div>
+                                    <span class="step-label">1. Confirmed</span>
+                                </div>
+                                <div class="stepper-step ${step2Class}">
+                                    <div class="step-icon-circle"><i class="fa-solid fa-person-walking"></i></div>
+                                    <span class="step-label">2. En Route</span>
+                                </div>
+                                <div class="stepper-step ${step3Class}">
+                                    <div class="step-icon-circle"><i class="fa-solid fa-hospital"></i></div>
+                                    <span class="step-label">3. At Hospital</span>
+                                </div>
+                                <div class="stepper-step ${step4Class}">
+                                    <div class="step-icon-circle"><i class="fa-solid fa-medal"></i></div>
+                                    <span class="step-label">4. Completed</span>
+                                </div>
+                            </div>
+
+                            <div class="transit-action-box">
+                                <span style="font-size: 12px; color: var(--text-secondary);">
+                                    Update your live transit status to keep patient family informed:
+                                </span>
+                                <div>
+                                    ${transitBtnHtml}
+                                </div>
                             </div>
                         </div>
                     `;
@@ -464,6 +545,30 @@ document.addEventListener('DOMContentLoaded', async () => {
                         await loadIncomingRequests();
                     } else {
                         showAlert(res.data?.message || 'Error processing response.', 'error');
+                        await loadIncomingRequests();
+                    }
+                });
+            });
+
+            // Attach Transit Lifecycle Update Click Handlers (Phase 9 Stepper)
+            document.querySelectorAll('.btn-update-transit').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const respId = btn.getAttribute('data-response-id');
+                    const nextStatus = btn.getAttribute('data-status');
+
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Updating Transit...';
+
+                    const res = await api.put(`/responses/${respId}/status`, {
+                        status: nextStatus
+                    });
+
+                    if (res.ok && res.data.success) {
+                        showAlert(`<i class="fa-solid fa-circle-check"></i> ${res.data.message}`, 'success');
+                        await loadDonorProfile();
+                        await loadIncomingRequests();
+                    } else {
+                        showAlert(res.data?.message || 'Error updating status.', 'error');
                         await loadIncomingRequests();
                     }
                 });

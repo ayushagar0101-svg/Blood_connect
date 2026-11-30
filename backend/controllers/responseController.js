@@ -45,27 +45,29 @@ const getIncomingRequestsForDonor = async (req, res) => {
         // 2. Determine which patient blood groups this donor can donate to
         const recipientGroups = getRecipientGroupsForDonor(donorBloodGroup);
 
-        // 3. Query Open Blood Requests matching recipient groups
+        // 3. Query Open Blood Requests matching recipient groups or requests where this donor already responded
         const [requests] = await pool.query(
             `SELECT 
                 br.*,
                 u.name AS requester_name,
                 u.phone AS requester_phone,
+                rr.id AS my_response_id,
                 rr.response_status AS my_response_status,
                 rr.donor_contact_revealed AS is_contact_unlocked,
                 rr.notes AS my_response_notes
             FROM blood_requests br
             JOIN users u ON br.requester_id = u.id
             LEFT JOIN request_responses rr ON br.id = rr.request_id AND rr.donor_id = ?
-            WHERE br.status = 'open' 
+            WHERE (br.status = 'open' OR rr.donor_id = ?)
               AND br.blood_group IN (?)
               AND (br.required_by >= NOW() OR br.required_by >= DATE_SUB(NOW(), INTERVAL 7 DAY))
             ORDER BY 
-                CASE WHEN br.urgency_level = 'critical_sos' THEN 1
+                CASE WHEN rr.response_status IN ('accepted', 'en_route', 'at_hospital') THEN 0
+                     WHEN br.urgency_level = 'critical_sos' THEN 1
                      WHEN br.urgency_level = 'urgent' THEN 2
                      ELSE 3 END,
                 br.required_by ASC`,
-            [donorUserId, recipientGroups]
+            [donorUserId, donorUserId, recipientGroups]
         );
 
         // 4. Format and Apply Two-Way Privacy Shield
@@ -90,6 +92,7 @@ const getIncomingRequestsForDonor = async (req, res) => {
                 requesterPhone: hasAccepted ? r.requester_phone : maskPhoneNumber(r.requester_phone),
                 isContactUnlocked: hasAccepted,
                 distance_km: distance,
+                myResponseId: r.my_response_id,
                 myResponseStatus: r.my_response_status || 'pending',
                 createdAt: r.created_at
             };
@@ -311,8 +314,206 @@ const getResponsesForRequester = async (req, res) => {
     }
 };
 
+/**
+ * @desc    Donor updates live transit lifecycle status (en_route -> at_hospital -> completed)
+ * @route   PUT /api/responses/:id/status
+ * @access  Private (Donor only)
+ */
+const updateLifecycleStatus = async (req, res) => {
+    try {
+        const donorUserId = req.user.id;
+        const responseId = req.params.id;
+        const { status, notes } = req.body;
+
+        const validStatuses = ['accepted', 'en_route', 'at_hospital', 'completed', 'cancelled'];
+        if (!status || !validStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: `Invalid lifecycle status. Allowed: ${validStatuses.join(', ')}`
+            });
+        }
+
+        // 1. Verify ownership of response
+        const [responseRows] = await pool.query(
+            `SELECT rr.*, br.patient_name, br.hospital_name, br.blood_group, br.component_needed, br.units_required 
+             FROM request_responses rr
+             JOIN blood_requests br ON rr.request_id = br.id
+             WHERE rr.id = ?`,
+            [responseId]
+        );
+
+        if (responseRows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Donation response record not found.'
+            });
+        }
+
+        const currentResponse = responseRows[0];
+        if (currentResponse.donor_id !== donorUserId) {
+            return res.status(403).json({
+                success: false,
+                message: 'Unauthorized. You can only update your own donation status.'
+            });
+        }
+
+        // 2. Perform Status Update
+        await pool.query(
+            `UPDATE request_responses 
+             SET response_status = ?, 
+                 notes = COALESCE(?, notes), 
+                 updated_at = CURRENT_TIMESTAMP 
+             WHERE id = ?`,
+            [status, notes ? notes.trim() : null, responseId]
+        );
+
+        let extraMessage = '';
+
+        // 3. If marked as 'completed' (Donation Finished & Units Collected)
+        if (status === 'completed') {
+            // A. Mark blood request as fulfilled
+            await pool.query(
+                "UPDATE blood_requests SET status = 'fulfilled' WHERE id = ?",
+                [currentResponse.request_id]
+            );
+
+            // B. Insert into donation_history table
+            await pool.query(
+                `INSERT INTO donation_history 
+                    (donor_id, request_id, hospital_name, blood_group, component_donated, units_donated, donation_date)
+                 VALUES (?, ?, ?, ?, ?, ?, NOW())`,
+                [
+                    donorUserId,
+                    currentResponse.request_id,
+                    currentResponse.hospital_name,
+                    currentResponse.blood_group,
+                    currentResponse.component_needed || 'whole_blood',
+                    currentResponse.units_required || 1
+                ]
+            );
+
+            // C. Increment donor total_donations and record last_donated_at
+            await pool.query(
+                `UPDATE donor_profiles 
+                 SET total_donations = total_donations + 1, 
+                     last_donated_at = NOW() 
+                 WHERE user_id = ?`,
+                [donorUserId]
+            );
+
+            extraMessage = ' Donation recorded in your history and request marked as FULFILLED! Thank you for saving a life.';
+        }
+
+        const statusDescriptions = {
+            'accepted': 'Confirmed acceptance to donate.',
+            'en_route': 'Donor is on the way (En Route) to the hospital.',
+            'at_hospital': 'Donor has arrived at the hospital / blood bank ward.',
+            'completed': 'Blood donation successfully completed!',
+            'cancelled': 'Donation cancelled.'
+        };
+
+        return res.status(200).json({
+            success: true,
+            status,
+            message: `Status updated to ${status.toUpperCase()}!${extraMessage}`,
+            description: statusDescriptions[status] || status,
+            requestId: currentResponse.request_id,
+            responseId: parseInt(responseId, 10)
+        });
+
+    } catch (error) {
+        console.error('Update Lifecycle Status Error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error updating donation lifecycle status.',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * @desc    Get real-time lifecycle tracking details for a request (both parties)
+ * @route   GET /api/responses/track/:requestId
+ * @access  Private (Requester or Donor)
+ */
+const getLifecycleTracking = async (req, res) => {
+    try {
+        const requestId = req.params.requestId;
+
+        // Fetch request info
+        const [requestRows] = await pool.query(
+            `SELECT br.*, u.name AS requester_name, u.phone AS requester_phone 
+             FROM blood_requests br
+             JOIN users u ON br.requester_id = u.id
+             WHERE br.id = ?`,
+            [requestId]
+        );
+
+        if (requestRows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Blood request not found.'
+            });
+        }
+
+        const r = requestRows[0];
+
+        // Fetch responses
+        const [responses] = await pool.query(
+            `SELECT 
+                rr.*,
+                u.name AS donor_name,
+                u.phone AS donor_phone,
+                dp.blood_group AS donor_blood_group,
+                dp.city AS donor_city,
+                dp.total_donations
+             FROM request_responses rr
+             JOIN users u ON rr.donor_id = u.id
+             LEFT JOIN donor_profiles dp ON dp.user_id = u.id
+             WHERE rr.request_id = ?`,
+            [requestId]
+        );
+
+        return res.status(200).json({
+            success: true,
+            request: {
+                id: r.id,
+                patientName: r.patient_name,
+                bloodGroup: r.blood_group,
+                componentNeeded: r.component_needed,
+                unitsRequired: r.units_required,
+                hospitalName: r.hospital_name,
+                hospitalCity: r.hospital_city,
+                urgencyLevel: r.urgency_level,
+                status: r.status,
+                requiredBy: r.required_by
+            },
+            responses: responses.map(resp => ({
+                id: resp.id,
+                donorId: resp.donor_id,
+                donorName: resp.donor_name,
+                donorBloodGroup: resp.donor_blood_group,
+                donorPhone: resp.donor_contact_revealed ? resp.donor_phone : maskPhoneNumber(resp.donor_phone),
+                status: resp.response_status,
+                notes: resp.notes,
+                updatedAt: resp.updated_at
+            }))
+        });
+
+    } catch (error) {
+        console.error('Get Lifecycle Tracking Error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error retrieving lifecycle tracking.',
+            error: error.message
+        });
+    }
+};
+
 module.exports = {
     getIncomingRequestsForDonor,
     respondToRequest,
-    getResponsesForRequester
+    getResponsesForRequester,
+    updateLifecycleStatus,
+    getLifecycleTracking
 };
