@@ -132,7 +132,7 @@ const getMyRequests = async (req, res) => {
             `SELECT 
                 br.*,
                 COUNT(rr.id) AS total_responses,
-                SUM(CASE WHEN rr.response_status = 'accepted' THEN 1 ELSE 0 END) AS accepted_responses
+                SUM(CASE WHEN rr.response_status IN ('accepted', 'en_route', 'at_hospital', 'completed') THEN 1 ELSE 0 END) AS accepted_responses
             FROM blood_requests br
             LEFT JOIN request_responses rr ON br.id = rr.request_id
             WHERE br.requester_id = ?

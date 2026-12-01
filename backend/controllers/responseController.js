@@ -71,8 +71,9 @@ const getIncomingRequestsForDonor = async (req, res) => {
         );
 
         // 4. Format and Apply Two-Way Privacy Shield
+        const activeAcceptedStatuses = ['accepted', 'en_route', 'at_hospital', 'completed'];
         const formattedRequests = requests.map(r => {
-            const hasAccepted = r.my_response_status === 'accepted';
+            const hasAccepted = activeAcceptedStatuses.includes(r.my_response_status);
             const distance = calculateHaversine(donor.latitude, donor.longitude, r.latitude, r.longitude);
 
             return {
@@ -269,14 +270,15 @@ const getResponsesForRequester = async (req, res) => {
             LEFT JOIN donor_profiles dp ON dp.user_id = u.id
             WHERE rr.request_id = ?
             ORDER BY 
-                CASE WHEN rr.response_status = 'accepted' THEN 1 ELSE 2 END,
+                CASE WHEN rr.response_status IN ('accepted', 'en_route', 'at_hospital', 'completed') THEN 1 ELSE 2 END,
                 rr.created_at DESC`,
             [requestId]
         );
 
-        // 3. Format with Privacy Shield: Reveal phone only if donor accepted!
+        // 3. Format with Privacy Shield: Reveal phone only if donor accepted (or progressed in lifecycle)!
+        const activeAcceptedStatuses = ['accepted', 'en_route', 'at_hospital', 'completed'];
         const formatted = responses.map(r => {
-            const isAccepted = r.response_status === 'accepted';
+            const isAccepted = activeAcceptedStatuses.includes(r.response_status);
             return {
                 responseId: r.response_id,
                 status: r.response_status,
@@ -300,7 +302,7 @@ const getResponsesForRequester = async (req, res) => {
             success: true,
             requestId: parseInt(requestId, 10),
             totalResponses: formatted.length,
-            acceptedCount: formatted.filter(r => r.status === 'accepted').length,
+            acceptedCount: formatted.filter(r => activeAcceptedStatuses.includes(r.status)).length,
             responses: formatted
         });
 
