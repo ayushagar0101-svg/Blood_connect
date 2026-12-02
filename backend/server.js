@@ -4,6 +4,7 @@ const dotenv = require('dotenv');
 const cookieParser = require('cookie-parser');
 const path = require('path');
 const { testConnection, getDatabaseStatus } = require('./config/db');
+const { initCronJobs, getCronStatus } = require('./jobs/cronJobs');
 
 // Route Imports
 const authRoutes = require('./routes/authRoutes');
@@ -76,6 +77,14 @@ app.use('/api/requests', requestRoutes);
 // Phase 8 Request Flow & Privacy Shield Response Routes
 app.use('/api/responses', responseRoutes);
 
+// Phase 10 Automated Cron Diagnostics Route
+app.get('/api/cron-status', (req, res) => {
+    res.status(200).json({
+        success: true,
+        cron: getCronStatus()
+    });
+});
+
 // Start Server
 app.listen(PORT, async () => {
     console.log('==================================================');
@@ -87,8 +96,12 @@ app.listen(PORT, async () => {
     console.log(`🩸 Donor API: http://localhost:${PORT}/api/donor`);
     console.log(`📋 Requests API: http://localhost:${PORT}/api/requests`);
     console.log(`🛡️  Responses API: http://localhost:${PORT}/api/responses`);
+    console.log(`⏱️  Cron Status: http://localhost:${PORT}/api/cron-status`);
     console.log('==================================================');
 
     // Test DB connection on startup (non-blocking)
     await testConnection();
+
+    // Start Phase 10 automated background jobs
+    initCronJobs();
 });

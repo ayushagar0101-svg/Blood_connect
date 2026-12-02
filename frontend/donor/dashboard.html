@@ -104,6 +104,29 @@
             </div>
         </div>
 
+        <!-- Phase 10: Medical Recovery Cooldown Banner (Visible during active cooldown) -->
+        <div id="cooldownBanner" class="cooldown-banner" style="display: none;">
+            <div class="cooldown-banner-header">
+                <h3 style="font-size: 16px; font-weight: 800; color: #92400E; display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <i class="fa-solid fa-heart-pulse"></i> Recovery Cooldown Active (Medical Safety Shield)
+                </h3>
+                <span id="cooldownBadgeText" class="badge-status badge-urgent" style="font-size: 12px;">
+                    90 Days Remaining
+                </span>
+            </div>
+            <p style="font-size: 13px; color: #78350F; margin-bottom: 10px;">
+                Thank you for donating blood! For your health and safety, your donor profile is temporarily paused from new search results while your body replenishes safely.
+            </p>
+            <div class="cooldown-progress-track">
+                <div id="cooldownProgressFill" class="cooldown-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="cooldown-meta-row">
+                <span><i class="fa-solid fa-calendar-check"></i> Last Donated: <strong id="cooldownLastDonated">-</strong></span>
+                <span><i class="fa-solid fa-calendar-day"></i> Next Eligible Date: <strong id="cooldownNextEligible">-</strong></span>
+                <span id="cooldownProgressLabel">0% Recovered</span>
+            </div>
+        </div>
+
         <!-- Phase 8: Incoming Emergency Blood Requests Feed (Clinically Compatible & Privacy Shield Protected) -->
         <div class="card" style="border-left: 4px solid var(--primary); margin-bottom: 24px;">
             <div class="card-header">
@@ -283,6 +306,29 @@
             </form>
         </div>
 
+        <!-- Phase 10: Verified Donation History Log -->
+        <div class="card" style="margin-top: 24px;">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Verified Donation History
+                    </h2>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">
+                        Complete record of your fulfilled blood donations and verification IDs.
+                    </p>
+                </div>
+                <span id="donationHistoryCountBadge" class="badge-status badge-pending">
+                    0 Donations
+                </span>
+            </div>
+
+            <div id="donationHistoryContainer">
+                <div style="text-align: center; padding: 24px 0; color: var(--text-secondary); font-size: 13px;">
+                    <i class="fa-solid fa-circle-notch fa-spin"></i> Loading donation history...
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <!-- Footer -->
@@ -293,10 +339,10 @@
     </footer>
 
     <!-- Scripts -->
-    <script src="../js/config.js?v=20261202_01"></script>
-    <script src="../js/api.js?v=20261202_01"></script>
-    <script src="../js/auth.js?v=20261202_01"></script>
-    <script src="../js/donor.js?v=20261202_01"></script>
+    <script src="../js/config.js?v=20261202_02"></script>
+    <script src="../js/api.js?v=20261202_02"></script>
+    <script src="../js/auth.js?v=20261202_02"></script>
+    <script src="../js/donor.js?v=20261202_02"></script>
 </body>
 </html>
 

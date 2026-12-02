@@ -159,17 +159,38 @@ const getMyProfile = async (req, res) => {
 
         const profile = rows[0];
 
-        // Calculate cooldown remaining in days if any
+        // Calculate cooldown remaining in days and recovery progress
         let cooldownDaysRemaining = 0;
+        let cooldownTotalDays = profile.component_type === 'platelets' || profile.component_type === 'plasma' ? 14 : 90;
+        let cooldownProgressPercent = 100;
         let isEligible = true;
 
         if (profile.cooldown_until) {
             const cooldownDate = new Date(profile.cooldown_until);
             const now = new Date();
             if (cooldownDate > now) {
-                const diffTime = Math.abs(cooldownDate - now);
+                const diffTime = cooldownDate - now;
                 cooldownDaysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
                 isEligible = false;
+
+                if (profile.last_donated_at) {
+                    const lastDonated = new Date(profile.last_donated_at);
+                    const totalSpanDays = Math.max(1, Math.round((cooldownDate - lastDonated) / (1000 * 60 * 60 * 24)));
+                    cooldownTotalDays = totalSpanDays;
+                    const daysCompleted = Math.max(0, totalSpanDays - cooldownDaysRemaining);
+                    cooldownProgressPercent = Math.min(100, Math.round((daysCompleted / totalSpanDays) * 100));
+                } else {
+                    const daysCompleted = Math.max(0, cooldownTotalDays - cooldownDaysRemaining);
+                    cooldownProgressPercent = Math.min(100, Math.round((daysCompleted / cooldownTotalDays) * 100));
+                }
+            } else if (profile.availability_status === 'cooldown') {
+                // Recovery complete: auto-unlock immediately if cron hasn't swept yet
+                await pool.query(
+                    "UPDATE donor_profiles SET availability_status = 'available', cooldown_until = NULL WHERE user_id = ?",
+                    [userId]
+                );
+                profile.availability_status = 'available';
+                profile.cooldown_until = null;
             }
         }
 
@@ -178,6 +199,8 @@ const getMyProfile = async (req, res) => {
             profile: {
                 ...profile,
                 cooldownDaysRemaining,
+                cooldownTotalDays,
+                cooldownProgressPercent,
                 isEligible
             }
         });
@@ -386,9 +409,53 @@ const searchDonors = async (req, res) => {
     }
 };
 
+/**
+ * @desc    Get Verified Donation History for Current Donor
+ * @route   GET /api/donor/history
+ * @access  Private (Donor only)
+ */
+const getDonationHistory = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        const [rows] = await pool.query(
+            `SELECT 
+                dh.id,
+                dh.request_id,
+                dh.hospital_name,
+                dh.blood_group,
+                dh.component_donated,
+                dh.units_donated,
+                dh.certificate_id,
+                dh.donated_at,
+                br.patient_name,
+                br.hospital_city
+             FROM donation_history dh
+             LEFT JOIN blood_requests br ON dh.request_id = br.id
+             WHERE dh.donor_id = ?
+             ORDER BY dh.donated_at DESC`,
+            [userId]
+        );
+
+        return res.status(200).json({
+            success: true,
+            total: rows.length,
+            history: rows
+        });
+    } catch (error) {
+        console.error('Error in getDonationHistory:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error retrieving donation history.',
+            error: error.message
+        });
+    }
+};
+
 module.exports = {
     createOrUpdateProfile,
     getMyProfile,
     toggleAvailability,
-    searchDonors
+    searchDonors,
+    getDonationHistory
 };

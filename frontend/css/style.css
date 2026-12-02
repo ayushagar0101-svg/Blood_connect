@@ -1294,4 +1294,94 @@ footer {
     }
 }
 
+/* ==========================================================================
+   Phase 10: 90-Day Cooldown Recovery Banner & Donation History Styling
+   ========================================================================== */
+.cooldown-banner {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-left: 4px solid #D97706;
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+}
+
+.cooldown-banner-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.cooldown-progress-track {
+    width: 100%;
+    height: 10px;
+    background: #FEF3C7;
+    border-radius: 9999px;
+    overflow: hidden;
+    margin: 12px 0;
+    border: 1px solid #FDE68A;
+}
+
+.cooldown-progress-fill {
+    height: 100%;
+    background: #D97706;
+    border-radius: 9999px;
+    transition: width 0.4s ease;
+}
+
+.cooldown-meta-row {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+    color: #92400E;
+}
+
+.history-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.history-table th,
+.history-table td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.history-table th {
+    background: #F9FAFB;
+    color: var(--secondary);
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.cert-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: var(--radius-sm);
+    background: #F3F4F6;
+    border: 1px solid var(--border-color);
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--secondary);
+}
+
+
 

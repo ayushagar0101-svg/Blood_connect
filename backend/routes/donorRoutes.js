@@ -6,7 +6,8 @@ const {
     createOrUpdateProfile,
     getMyProfile,
     toggleAvailability,
-    searchDonors
+    searchDonors,
+    getDonationHistory
 } = require('../controllers/donorController');
 
 // Public Route: Emergency search for compatible donors
@@ -17,5 +18,6 @@ router.use(verifyToken, checkRole('donor'));
 router.get('/profile', getMyProfile);
 router.post('/profile', createOrUpdateProfile);
 router.patch('/availability', toggleAvailability);
+router.get('/history', getDonationHistory);
 
 module.exports = router;

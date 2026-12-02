@@ -42,6 +42,14 @@ const getIncomingRequestsForDonor = async (req, res) => {
         const donor = donorRows[0];
         const donorBloodGroup = donor.blood_group;
 
+        // Calculate active cooldown state
+        let isInCooldown = false;
+        let cooldownDaysRemaining = 0;
+        if (donor.cooldown_until && new Date(donor.cooldown_until) > new Date()) {
+            isInCooldown = true;
+            cooldownDaysRemaining = Math.ceil((new Date(donor.cooldown_until) - new Date()) / (1000 * 60 * 60 * 24));
+        }
+
         // 2. Determine which patient blood groups this donor can donate to
         const recipientGroups = getRecipientGroupsForDonor(donorBloodGroup);
 
@@ -58,9 +66,8 @@ const getIncomingRequestsForDonor = async (req, res) => {
             FROM blood_requests br
             JOIN users u ON br.requester_id = u.id
             LEFT JOIN request_responses rr ON br.id = rr.request_id AND rr.donor_id = ?
-            WHERE (br.status = 'open' OR rr.donor_id = ?)
+            WHERE ((br.status = 'open' AND br.required_by >= NOW()) OR rr.donor_id = ?)
               AND br.blood_group IN (?)
-              AND (br.required_by >= NOW() OR br.required_by >= DATE_SUB(NOW(), INTERVAL 7 DAY))
             ORDER BY 
                 CASE WHEN rr.response_status IN ('accepted', 'en_route', 'at_hospital') THEN 0
                      WHEN br.urgency_level = 'critical_sos' THEN 1
@@ -104,6 +111,11 @@ const getIncomingRequestsForDonor = async (req, res) => {
             hasProfile: true,
             donorBloodGroup,
             canDonateTo: recipientGroups,
+            cooldownInfo: {
+                isInCooldown,
+                cooldownDaysRemaining,
+                cooldownUntil: donor.cooldown_until
+            },
             total: formattedRequests.length,
             requests: formattedRequests
         });
@@ -165,6 +177,24 @@ const respondToRequest = async (req, res) => {
                 success: false,
                 message: `This request is no longer open (Current Status: ${bloodRequest.status}).`
             });
+        }
+
+        // Enforce 90-day / component medical cooldown before allowing acceptance
+        if (action === 'accepted') {
+            const [donorProfiles] = await pool.query(
+                'SELECT availability_status, cooldown_until FROM donor_profiles WHERE user_id = ?',
+                [donorUserId]
+            );
+            if (donorProfiles.length > 0) {
+                const dp = donorProfiles[0];
+                if (dp.cooldown_until && new Date(dp.cooldown_until) > new Date()) {
+                    const daysLeft = Math.ceil((new Date(dp.cooldown_until) - new Date()) / (1000 * 60 * 60 * 24));
+                    return res.status(400).json({
+                        success: false,
+                        message: `Medical Safety Cooldown Active: You recently donated blood and have ${daysLeft} day(s) of recovery remaining before your next donation.`
+                    });
+                }
+            }
         }
 
         // 2. Privacy Shield Flag: Contact revealed ONLY if accepted
@@ -403,16 +433,19 @@ const updateLifecycleStatus = async (req, res) => {
                 ]
             );
 
-            // C. Increment donor total_donations and record last_donated_at
+            // C. Increment donor total_donations, record last_donated_at, and lock mandatory medical cooldown
+            const cooldownDays = ['platelets', 'plasma'].includes(currentResponse.component_needed) ? 14 : 90;
             await pool.query(
                 `UPDATE donor_profiles 
                  SET total_donations = total_donations + 1, 
-                     last_donated_at = NOW() 
+                     last_donated_at = NOW(),
+                     cooldown_until = DATE_ADD(NOW(), INTERVAL ? DAY),
+                     availability_status = 'cooldown'
                  WHERE user_id = ?`,
-                [donorUserId]
+                [cooldownDays, donorUserId]
             );
 
-            extraMessage = ` Donation recorded in your history (Certificate ID: ${certificateId}) and request marked as FULFILLED! Thank you for saving a life.`;
+            extraMessage = ` Donation recorded in your history (Certificate ID: ${certificateId}) and request marked as FULFILLED! A ${cooldownDays}-day medical recovery cooldown is now active.`;
         }
 
         const statusDescriptions = {

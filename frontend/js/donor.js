@@ -134,8 +134,35 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Availability Switch
             availabilityToggle.disabled = !p.isEligible;
             availabilityToggle.checked = (p.availability_status === 'available');
-            availabilityText.textContent = (p.availability_status === 'available') ? 'Available' : 'Busy';
-            availabilityText.style.color = (p.availability_status === 'available') ? 'var(--success)' : 'var(--text-secondary)';
+            if (!p.isEligible || p.availability_status === 'cooldown') {
+                availabilityText.textContent = 'Cooldown Lock';
+                availabilityText.style.color = 'var(--warning)';
+            } else {
+                availabilityText.textContent = (p.availability_status === 'available') ? 'Available' : 'Busy';
+                availabilityText.style.color = (p.availability_status === 'available') ? 'var(--success)' : 'var(--text-secondary)';
+            }
+
+            // Phase 10: Cooldown Recovery Banner
+            const cooldownBanner = document.getElementById('cooldownBanner');
+            if (cooldownBanner) {
+                if (!p.isEligible && p.cooldown_until) {
+                    const totalDays = p.cooldownTotalDays || 90;
+                    const daysLeft = p.cooldownDaysRemaining || 0;
+                    const daysDone = Math.max(0, totalDays - daysLeft);
+                    const pct = p.cooldownProgressPercent || 0;
+
+                    document.getElementById('cooldownBadgeText').textContent = `${daysLeft} Day${daysLeft === 1 ? '' : 's'} Remaining`;
+                    document.getElementById('cooldownProgressFill').style.width = `${pct}%`;
+                    document.getElementById('cooldownLastDonated').textContent = p.last_donated_at
+                        ? new Date(p.last_donated_at).toLocaleDateString([], { dateStyle: 'medium' })
+                        : 'Recent';
+                    document.getElementById('cooldownNextEligible').textContent = new Date(p.cooldown_until).toLocaleDateString([], { dateStyle: 'medium' });
+                    document.getElementById('cooldownProgressLabel').textContent = `${pct}% Recovered (${daysDone}/${totalDays} days)`;
+                    cooldownBanner.style.display = 'block';
+                } else {
+                    cooldownBanner.style.display = 'none';
+                }
+            }
 
             // Profile Badge
             profileStatusBadge.className = 'badge-status badge-success';
@@ -472,18 +499,26 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </div>
                     `;
                 } else {
+                    const inCooldown = !!(result.data.cooldownInfo && result.data.cooldownInfo.isInCooldown);
+                    const daysLeft = result.data.cooldownInfo?.cooldownDaysRemaining || 0;
                     actionHtml = `
                         <div style="border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                             <span style="font-size: 12px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;">
                                 <i class="fa-solid fa-shield-halved"></i> Privacy Shield: Your number is hidden until you accept
                             </span>
                             <div style="display: flex; gap: 8px;">
-                                <button type="button" class="btn btn-primary btn-respond-request" data-req-id="${req.id}" data-action="accepted" style="padding: 8px 16px; font-size: 13px;">
-                                    <i class="fa-solid fa-circle-check"></i> Accept &amp; Donate
-                                </button>
-                                <button type="button" class="btn btn-secondary btn-respond-request" data-req-id="${req.id}" data-action="rejected" style="padding: 8px 14px; font-size: 13px; color: var(--danger);">
-                                    <i class="fa-solid fa-xmark"></i> Decline
-                                </button>
+                                ${inCooldown ? `
+                                    <span class="badge-status badge-urgent" style="font-size: 12px; padding: 6px 12px;">
+                                        <i class="fa-solid fa-hourglass-half"></i> Cooldown Active (${daysLeft}d left)
+                                    </span>
+                                ` : `
+                                    <button type="button" class="btn btn-primary btn-respond-request" data-req-id="${req.id}" data-action="accepted" style="padding: 8px 16px; font-size: 13px;">
+                                        <i class="fa-solid fa-circle-check"></i> Accept &amp; Donate
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-respond-request" data-req-id="${req.id}" data-action="rejected" style="padding: 8px 14px; font-size: 13px; color: var(--danger);">
+                                        <i class="fa-solid fa-xmark"></i> Decline
+                                    </button>
+                                `}
                             </div>
                         </div>
                     `;
@@ -567,6 +602,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         if (res.ok && res.data.success) {
                             await loadDonorProfile();
                             await loadIncomingRequests();
+                            await loadDonationHistory();
                             showAlert(res.data.message, 'success');
                         } else {
                             await loadIncomingRequests();
@@ -588,8 +624,74 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    // =========================================================================
+    // Phase 10: Verified Donation History Log
+    // =========================================================================
+    const donationHistoryContainer = document.getElementById('donationHistoryContainer');
+    const donationHistoryCountBadge = document.getElementById('donationHistoryCountBadge');
+
+    async function loadDonationHistory() {
+        if (!donationHistoryContainer) return;
+
+        try {
+            const res = await api.get('/donor/history');
+            if (!res.ok || !res.data.success) {
+                donationHistoryContainer.innerHTML = `<div style="padding: 16px; color: var(--danger); font-size: 13px;">${res.data?.message || 'Unable to load donation history.'}</div>`;
+                return;
+            }
+
+            const history = res.data.history || [];
+            if (donationHistoryCountBadge) {
+                donationHistoryCountBadge.textContent = `${history.length} Donation${history.length === 1 ? '' : 's'}`;
+                donationHistoryCountBadge.className = history.length > 0 ? 'badge-status badge-success' : 'badge-status badge-pending';
+            }
+
+            if (history.length === 0) {
+                donationHistoryContainer.innerHTML = `
+                    <div style="text-align: center; padding: 24px 16px; background: #F9FAFB; border-radius: var(--radius-md); color: var(--text-secondary); font-size: 13px;">
+                        <i class="fa-solid fa-droplet" style="font-size: 22px; color: var(--text-light); margin-bottom: 8px; display: block;"></i>
+                        No completed donations recorded yet. Completed requests will automatically appear here with a verification certificate ID.
+                    </div>
+                `;
+                return;
+            }
+
+            donationHistoryContainer.innerHTML = `
+                <div class="history-table-wrap">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Hospital / City</th>
+                                <th>Blood Group</th>
+                                <th>Component</th>
+                                <th>Units</th>
+                                <th>Certificate ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${history.map(item => `
+                                <tr>
+                                    <td>${new Date(item.donated_at).toLocaleDateString([], { dateStyle: 'medium' })}</td>
+                                    <td><strong>${item.hospital_name}</strong>${item.hospital_city ? `, ${item.hospital_city}` : ''}</td>
+                                    <td><span class="badge-status badge-sos" style="font-size: 11px; padding: 2px 8px;">${item.blood_group}</span></td>
+                                    <td>${(item.component_donated || 'whole_blood').replace('_', ' ').toUpperCase()}</td>
+                                    <td>${item.units_donated || 1} Unit${(item.units_donated || 1) > 1 ? 's' : ''}</td>
+                                    <td><span class="cert-pill"><i class="fa-solid fa-award"></i> ${item.certificate_id}</span></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        } catch (err) {
+            donationHistoryContainer.innerHTML = `<div style="padding: 16px; color: var(--danger); font-size: 13px;">Network error loading donation history.</div>`;
+        }
+    }
+
     // Initial Load
     await loadDonorProfile();
     await loadIncomingRequests();
+    await loadDonationHistory();
 });
 
