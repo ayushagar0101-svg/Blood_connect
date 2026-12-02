@@ -19,15 +19,21 @@ const api = {
     },
 
     /**
-     * Send a GET request
+     * Shared internal HTTP request helper
+     * @param {string} method - HTTP method ('GET', 'POST', 'PUT', 'PATCH', 'DELETE')
      * @param {string} endpoint - Path after /api (e.g. '/health', '/auth/me')
+     * @param {object} [body] - Optional JSON payload
      */
-    async get(endpoint) {
+    async request(method, endpoint, body = null) {
         try {
-            const response = await fetch(`${CONFIG.API_BASE_URL}${endpoint}`, {
-                method: 'GET',
+            const options = {
+                method,
                 headers: this.getHeaders()
-            });
+            };
+            if (body !== null && method !== 'GET') {
+                options.body = JSON.stringify(body);
+            }
+            const response = await fetch(`${CONFIG.API_BASE_URL}${endpoint}`, options);
             const data = await response.json();
             return {
                 ok: response.ok,
@@ -35,7 +41,7 @@ const api = {
                 data
             };
         } catch (error) {
-            console.error('API GET Error:', error);
+            console.error(`API ${method} Error:`, error);
             return {
                 ok: false,
                 status: 500,
@@ -45,30 +51,37 @@ const api = {
     },
 
     /**
-     * Send a POST request
-     * @param {string} endpoint - Path after /api (e.g. '/auth/login')
-     * @param {object} body - JSON payload
+     * Send a GET request
      */
-    async post(endpoint, body) {
-        try {
-            const response = await fetch(`${CONFIG.API_BASE_URL}${endpoint}`, {
-                method: 'POST',
-                headers: this.getHeaders(),
-                body: JSON.stringify(body)
-            });
-            const data = await response.json();
-            return {
-                ok: response.ok,
-                status: response.status,
-                data
-            };
-        } catch (error) {
-            console.error('API POST Error:', error);
-            return {
-                ok: false,
-                status: 500,
-                error: error.message || 'Network error or backend server is not running.'
-            };
-        }
+    get(endpoint) {
+        return this.request('GET', endpoint);
+    },
+
+    /**
+     * Send a POST request
+     */
+    post(endpoint, body) {
+        return this.request('POST', endpoint, body);
+    },
+
+    /**
+     * Send a PUT request
+     */
+    put(endpoint, body = {}) {
+        return this.request('PUT', endpoint, body);
+    },
+
+    /**
+     * Send a PATCH request
+     */
+    patch(endpoint, body = {}) {
+        return this.request('PATCH', endpoint, body);
+    },
+
+    /**
+     * Send a DELETE request
+     */
+    delete(endpoint) {
+        return this.request('DELETE', endpoint);
     }
 };

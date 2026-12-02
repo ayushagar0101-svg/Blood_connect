@@ -559,17 +559,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                     btn.disabled = true;
                     btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Updating Transit...';
 
-                    const res = await api.put(`/responses/${respId}/status`, {
-                        status: nextStatus
-                    });
+                    try {
+                        const res = await api.put(`/responses/${respId}/status`, {
+                            status: nextStatus
+                        });
 
-                    if (res.ok && res.data.success) {
-                        showAlert(`<i class="fa-solid fa-circle-check"></i> ${res.data.message}`, 'success');
-                        await loadDonorProfile();
+                        if (res.ok && res.data.success) {
+                            await loadDonorProfile();
+                            await loadIncomingRequests();
+                            showAlert(res.data.message, 'success');
+                        } else {
+                            await loadIncomingRequests();
+                            showAlert(res.data?.message || res.error || 'Error updating status.', 'error');
+                        }
+                    } catch (err) {
                         await loadIncomingRequests();
-                    } else {
-                        showAlert(res.data?.message || 'Error updating status.', 'error');
-                        await loadIncomingRequests();
+                        showAlert('Network error updating transit status.', 'error');
                     }
                 });
             });

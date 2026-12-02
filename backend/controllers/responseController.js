@@ -359,6 +359,13 @@ const updateLifecycleStatus = async (req, res) => {
             });
         }
 
+        if (currentResponse.response_status === 'completed' && status === 'completed') {
+            return res.status(400).json({
+                success: false,
+                message: 'This donation has already been marked as completed.'
+            });
+        }
+
         // 2. Perform Status Update
         await pool.query(
             `UPDATE request_responses 
@@ -379,18 +386,20 @@ const updateLifecycleStatus = async (req, res) => {
                 [currentResponse.request_id]
             );
 
-            // B. Insert into donation_history table
+            // B. Generate unique certificate ID and insert into donation_history table
+            const certificateId = `BC-CERT-${Date.now()}-${donorUserId}-${currentResponse.request_id}`;
             await pool.query(
                 `INSERT INTO donation_history 
-                    (donor_id, request_id, hospital_name, blood_group, component_donated, units_donated, donation_date)
-                 VALUES (?, ?, ?, ?, ?, ?, NOW())`,
+                    (donor_id, request_id, hospital_name, blood_group, component_donated, units_donated, certificate_id, donated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, NOW())`,
                 [
                     donorUserId,
                     currentResponse.request_id,
                     currentResponse.hospital_name,
                     currentResponse.blood_group,
                     currentResponse.component_needed || 'whole_blood',
-                    currentResponse.units_required || 1
+                    currentResponse.units_required || 1,
+                    certificateId
                 ]
             );
 
@@ -403,7 +412,7 @@ const updateLifecycleStatus = async (req, res) => {
                 [donorUserId]
             );
 
-            extraMessage = ' Donation recorded in your history and request marked as FULFILLED! Thank you for saving a life.';
+            extraMessage = ` Donation recorded in your history (Certificate ID: ${certificateId}) and request marked as FULFILLED! Thank you for saving a life.`;
         }
 
         const statusDescriptions = {
