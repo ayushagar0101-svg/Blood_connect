@@ -462,4 +462,90 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Run initial compatibility visualizer if default value is set
     updateCompatibilityVisualizer();
+
+    // =========================================================================
+    // Phase 11: Live Emergency SOS Ticker Loader
+    // =========================================================================
+    async function loadLiveSosAlerts() {
+        const ticker = document.getElementById('liveSosTicker');
+        if (!ticker) return;
+
+        try {
+            const res = await api.get('/requests/public');
+            if (!res.ok || !res.data.success) return;
+
+            const urgentRequests = (res.data.requests || []).filter(
+                r => r.urgencyLevel === 'critical_sos' || r.urgencyLevel === 'urgent'
+            ).slice(0, 3);
+
+            if (urgentRequests.length === 0) {
+                ticker.style.display = 'block';
+                ticker.style.background = '#F8FAFC';
+                ticker.style.borderColor = '#E2E8F0';
+                ticker.style.borderLeftColor = '#64748B';
+                ticker.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--secondary);">
+                            <i class="fa-solid fa-tower-broadcast" style="color: #64748B;"></i>
+                            <span><strong>Live SOS Broadcast Monitor:</strong> All clear &mdash; 0 active Critical SOS requests right now.</span>
+                        </div>
+                        <a href="requester/create-request.html" class="btn btn-secondary" style="padding: 5px 12px; font-size: 12px;">
+                            <i class="fa-solid fa-bolt"></i> Raise SOS Request
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            ticker.style.background = '#FEF2F2';
+            ticker.style.borderColor = '#FECACA';
+            ticker.style.borderLeftColor = 'var(--primary)';
+            ticker.style.display = 'block';
+            ticker.innerHTML = `
+                <div class="sos-ticker-header">
+                    <span style="font-size: 14px; font-weight: 800; color: #991B1B; display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-tower-broadcast"></i> LIVE EMERGENCY SOS BROADCASTS (${urgentRequests.length} ACTIVE)
+                    </span>
+                    <a href="donor/dashboard.html" style="font-size: 12px; font-weight: 700; color: var(--primary); text-decoration: none;">
+                        Open Donor Portal to Respond <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="sos-ticker-list">
+                    ${urgentRequests.map(req => {
+                        const isSos = req.urgencyLevel === 'critical_sos';
+                        return `
+                            <div class="sos-ticker-item">
+                                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                    <span class="badge-status ${isSos ? 'badge-sos' : 'badge-urgent'}" style="font-size: 11px; padding: 2px 8px;">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> ${isSos ? 'CRITICAL SOS' : 'URGENT'}
+                                    </span>
+                                    <strong style="color: var(--primary);">${req.bloodGroup}</strong>
+                                    <span>Patient: <strong>${req.patientName}</strong> (${req.unitsRequired} Unit${req.unitsRequired > 1 ? 's' : ''})</span>
+                                    <span style="color: var(--text-secondary);">
+                                        <i class="fa-solid fa-hospital"></i> ${req.hospitalName}, ${req.hospitalCity}
+                                    </span>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sos-quick-search" data-blood-group="${req.bloodGroup}" style="padding: 5px 12px; font-size: 12px;">
+                                    <i class="fa-solid fa-magnifying-glass"></i> Find ${req.bloodGroup} Donors
+                                </button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            ticker.querySelectorAll('.btn-sos-quick-search').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const bg = btn.getAttribute('data-blood-group');
+                    searchBloodGroup.value = bg;
+                    updateCompatibilityVisualizer();
+                    smartSearchForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                });
+            });
+        } catch (err) {
+            console.warn('Unable to load live SOS ticker:', err);
+        }
+    }
+
+    loadLiveSosAlerts();
 });

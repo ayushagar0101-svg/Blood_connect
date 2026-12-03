@@ -202,6 +202,31 @@ document.addEventListener('DOMContentLoaded', async () => {
                             </div>
                         </div>
 
+                        <!-- Phase 11: SOS Broadcast Audit & Re-Broadcast Controls -->
+                        <div class="sos-broadcast-bar">
+                            <div style="font-size: 13px; color: var(--secondary); display: flex; align-items: center; gap: 8px;">
+                                <i class="fa-solid fa-tower-broadcast" style="color: var(--primary);"></i>
+                                <span>SOS Email Alerts Sent: <strong>${req.notificationsSent || 0}</strong></span>
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-secondary btn-toggle-notifs" data-request-id="${req.id}" style="padding: 5px 12px; font-size: 12px;">
+                                    <i class="fa-solid fa-envelope-open-text"></i> View Alert Logs
+                                </button>
+                                ${req.status === 'open' ? `
+                                    <button type="button" class="btn btn-primary btn-rebroadcast-sos" data-request-id="${req.id}" style="padding: 5px 12px; font-size: 12px;">
+                                        <i class="fa-solid fa-bolt"></i> Send SOS Broadcast
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <!-- Expandable SOS Notification Audit Logs -->
+                        <div id="notifLogsContainer_${req.id}" style="display: none; margin-top: 12px; padding: 14px; background: #F8FAFC; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+                            <div style="text-align: center; color: var(--text-secondary); font-size: 13px;">
+                                <i class="fa-solid fa-circle-notch fa-spin"></i> Loading alert logs...
+                            </div>
+                        </div>
+
                         <!-- Expandable Responded Donors List Container -->
                         <div id="responsesContainer_${req.id}" style="display: none; margin-top: 16px; padding: 14px; background: #F8FAFC; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
                             <div style="text-align: center; color: var(--text-secondary); font-size: 13px;">
@@ -219,6 +244,87 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             `;
         }).join('');
+
+        // Attach SOS Re-Broadcast Click Handlers (Phase 11)
+        document.querySelectorAll('.btn-rebroadcast-sos').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const reqId = btn.getAttribute('data-request-id');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Broadcasting...';
+
+                try {
+                    const res = await api.post(`/notifications/sos/${reqId}`, { radiusKm: 25 });
+                    if (res.ok && res.data.success) {
+                        showAlert(res.data.message, 'success');
+                        await loadRequests();
+                    } else {
+                        showAlert(res.data?.message || res.error || 'Error sending SOS broadcast.', 'error');
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Send SOS Broadcast';
+                    }
+                } catch (err) {
+                    showAlert('Network error broadcasting SOS alert.', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Send SOS Broadcast';
+                }
+            });
+        });
+
+        // Attach Toggle Notification Logs Handlers (Phase 11)
+        document.querySelectorAll('.btn-toggle-notifs').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const reqId = btn.getAttribute('data-request-id');
+                const container = document.getElementById(`notifLogsContainer_${reqId}`);
+                if (!container) return;
+
+                if (container.style.display === 'block') {
+                    container.style.display = 'none';
+                    return;
+                }
+
+                container.style.display = 'block';
+                container.innerHTML = `<div style="text-align: center; color: var(--text-secondary); font-size: 13px;"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading SOS alert logs...</div>`;
+
+                const res = await api.get(`/notifications/request/${reqId}`);
+                if (res.ok && res.data.success) {
+                    const logs = res.data.logs || [];
+                    if (logs.length === 0) {
+                        container.innerHTML = `<div style="font-size: 13px; color: var(--text-secondary);">No SOS emails broadcasted yet. Click "Send SOS Broadcast" to notify nearby compatible donors.</div>`;
+                        return;
+                    }
+
+                    container.innerHTML = `
+                        <h4 style="font-size: 13px; font-weight: 700; color: var(--secondary); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-envelope-open-text"></i> Email Alert Audit Trail (${logs.length})
+                        </h4>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            ${logs.map(log => `
+                                <div class="notif-log-item">
+                                    <div>
+                                        <strong>${log.recipient_name}</strong> (${log.recipient_email})
+                                        <div style="color: var(--text-light); font-size: 11px; margin-top: 2px;">
+                                            ${log.subject} &bull; Mode: <strong>${log.delivery_mode}</strong> &bull; ${new Date(log.created_at).toLocaleString()}
+                                        </div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span class="badge-status ${log.status === 'sent' ? 'badge-success' : 'badge-error'}" style="font-size: 11px; padding: 2px 8px;">
+                                            ${log.status.toUpperCase()}
+                                        </span>
+                                        ${log.preview_url ? `
+                                            <a href="${log.preview_url}" target="_blank" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;">
+                                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Preview Email
+                                            </a>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `<div style="font-size: 13px; color: var(--danger);">${res.data?.message || 'Error loading alert logs.'}</div>`;
+                }
+            });
+        });
 
         // Attach Toggle Responses Click Handlers
         document.querySelectorAll('.btn-toggle-responses').forEach(btn => {

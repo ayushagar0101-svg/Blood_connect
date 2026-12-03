@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { ensureNotificationTable, broadcastSosForRequest } = require('../utils/notificationService');
 
 /**
  * @desc    Create a new Emergency Blood Request
@@ -89,11 +90,25 @@ const createRequest = async (req, res) => {
             ]
         );
 
+        // 3. Automatically broadcast SOS Email Alert for urgent / critical_sos requests
+        let notificationsSent = 0;
+        let broadcastDetails = null;
+        if (urgency === 'critical_sos' || urgency === 'urgent') {
+            try {
+                broadcastDetails = await broadcastSosForRequest(result.insertId, 25);
+                notificationsSent = broadcastDetails.notifiedCount || 0;
+            } catch (notifyErr) {
+                console.error('Auto SOS broadcast error:', notifyErr.message);
+            }
+        }
+
         return res.status(201).json({
             success: true,
             message: urgency === 'critical_sos' 
-                ? 'CRITICAL SOS Blood Request broadcasted successfully!' 
-                : 'Blood Request created successfully!',
+                ? `CRITICAL SOS Blood Request broadcasted! Notified ${notificationsSent} compatible nearby donor(s).` 
+                : urgency === 'urgent'
+                    ? `Urgent Blood Request created! Notified ${notificationsSent} compatible nearby donor(s).`
+                    : 'Blood Request created successfully!',
             data: {
                 requestId: result.insertId,
                 patient_name: patient_name.trim(),
@@ -105,7 +120,8 @@ const createRequest = async (req, res) => {
                 urgency_level: urgency,
                 prescription_url: prescriptionUrl,
                 status: 'open',
-                required_by
+                required_by,
+                notificationsSent
             }
         });
 
@@ -126,13 +142,15 @@ const createRequest = async (req, res) => {
  */
 const getMyRequests = async (req, res) => {
     try {
+        await ensureNotificationTable();
         const requesterId = req.user.id;
 
         const [requests] = await pool.query(
             `SELECT 
                 br.*,
-                COUNT(rr.id) AS total_responses,
-                SUM(CASE WHEN rr.response_status IN ('accepted', 'en_route', 'at_hospital', 'completed') THEN 1 ELSE 0 END) AS accepted_responses
+                COUNT(DISTINCT rr.id) AS total_responses,
+                SUM(CASE WHEN rr.response_status IN ('accepted', 'en_route', 'at_hospital', 'completed') THEN 1 ELSE 0 END) AS accepted_responses,
+                (SELECT COUNT(*) FROM notification_logs nl WHERE nl.request_id = br.id AND nl.event_type = 'sos_broadcast') AS notifications_sent
             FROM blood_requests br
             LEFT JOIN request_responses rr ON br.id = rr.request_id
             WHERE br.requester_id = ?
@@ -160,6 +178,7 @@ const getMyRequests = async (req, res) => {
                 requiredBy: r.required_by,
                 totalResponses: parseInt(r.total_responses, 10) || 0,
                 acceptedResponses: parseInt(r.accepted_responses, 10) || 0,
+                notificationsSent: parseInt(r.notifications_sent, 10) || 0,
                 createdAt: r.created_at
             }))
         });

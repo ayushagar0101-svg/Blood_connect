@@ -11,6 +11,7 @@ const authRoutes = require('./routes/authRoutes');
 const donorRoutes = require('./routes/donorRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const responseRoutes = require('./routes/responseRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 
 // Load environment variables
 dotenv.config();
@@ -77,6 +78,9 @@ app.use('/api/requests', requestRoutes);
 // Phase 8 Request Flow & Privacy Shield Response Routes
 app.use('/api/responses', responseRoutes);
 
+// Phase 11 Emergency SOS Broadcast & Notification Routes
+app.use('/api/notifications', notificationRoutes);
+
 // Phase 10 Automated Cron Diagnostics Route
 app.get('/api/cron-status', (req, res) => {
     res.status(200).json({
@@ -96,6 +100,7 @@ app.listen(PORT, async () => {
     console.log(`🩸 Donor API: http://localhost:${PORT}/api/donor`);
     console.log(`📋 Requests API: http://localhost:${PORT}/api/requests`);
     console.log(`🛡️  Responses API: http://localhost:${PORT}/api/responses`);
+    console.log(`📢 Notifications API: http://localhost:${PORT}/api/notifications`);
     console.log(`⏱️  Cron Status: http://localhost:${PORT}/api/cron-status`);
     console.log('==================================================');
 

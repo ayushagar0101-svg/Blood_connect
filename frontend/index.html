@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Leaflet.js Interactive Map CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="css/style.css?v=20261110_02">
+    <link rel="stylesheet" href="css/style.css?v=20261202_03">
 </head>
 <body>
 
@@ -54,6 +54,9 @@
 
     <!-- Main Content -->
     <main class="container">
+
+        <!-- Phase 11: Live Emergency SOS Broadcast Ticker -->
+        <div id="liveSosTicker" class="sos-ticker-banner" style="display: none;"></div>
 
         <!-- Phase 5 & 6: Smart Compatibility Search Bar & Haversine Geolocation Card -->
         <div id="searchSection" class="search-hero-card">
@@ -379,8 +382,12 @@
                         <span><strong>Phase 10:</strong> 90-Day Cooldown Engine &amp; Automated Cron Jobs (Verified)</span>
                     </li>
                     <li class="checklist-item">
-                        <span class="check-icon check-pending">11-15</span>
-                        <span>SOS Broadcast, Certificates, Camps Directory, Bilingual UI &amp; PWA</span>
+                        <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
+                        <span><strong>Phase 11:</strong> Emergency SOS Broadcast &amp; Email Alerts (Verified)</span>
+                    </li>
+                    <li class="checklist-item">
+                        <span class="check-icon check-pending">12-15</span>
+                        <span>Dynamic PDF Certificates, Blood Donation Camps, Bilingual UI &amp; PWA</span>
                     </li>
                 </ul>
             </div>
@@ -398,10 +405,10 @@
     <!-- Leaflet.js Interactive Map Script -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Scripts (with Cache-Busting Version Query) -->
-    <script src="js/config.js?v=20261117_01"></script>
-    <script src="js/api.js?v=20261117_01"></script>
-    <script src="js/auth.js?v=20261117_01"></script>
-    <script src="js/search.js?v=20261117_01"></script>
+    <script src="js/config.js?v=20261202_04"></script>
+    <script src="js/api.js?v=20261202_04"></script>
+    <script src="js/auth.js?v=20261202_04"></script>
+    <script src="js/search.js?v=20261202_04"></script>
     <script>
         const connectionBadge = document.getElementById('connectionBadge');
         const badgeText = document.getElementById('badgeText');

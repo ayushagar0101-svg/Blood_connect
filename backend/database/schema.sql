@@ -123,3 +123,22 @@ CREATE TABLE IF NOT EXISTS camps (
     INDEX idx_camp_city (city)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 7. Notification Logs Table (Phase 11 SOS Broadcast & Email Audit Trail)
+CREATE TABLE IF NOT EXISTS notification_logs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    request_id INT NULL,
+    recipient_user_id INT NOT NULL,
+    recipient_email VARCHAR(150) NOT NULL,
+    event_type ENUM('sos_broadcast', 'donor_accepted', 'donation_completed') NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    delivery_mode ENUM('smtp', 'ethereal', 'local_audit') DEFAULT 'local_audit',
+    status ENUM('sent', 'failed') DEFAULT 'sent',
+    preview_url VARCHAR(500) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (request_id) REFERENCES blood_requests(id) ON DELETE CASCADE,
+    FOREIGN KEY (recipient_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_notif_req (request_id),
+    INDEX idx_notif_user (recipient_user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+

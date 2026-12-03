@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const { getRecipientGroupsForDonor, maskPhoneNumber } = require('../utils/compatibility');
+const { notifyRequesterDonorAccepted, notifyDonorDonationCompleted } = require('../utils/notificationService');
 
 // Haversine Distance Formula in KM
 const calculateHaversine = (lat1, lon1, lat2, lon2) => {
@@ -213,7 +214,12 @@ const respondToRequest = async (req, res) => {
             [requestId, donorUserId, action, isContactRevealed, notes ? notes.trim() : null]
         );
 
-        // 4. If accepted, fetch Donor's own contact to confirm
+        // 4. Notify requester via email when donor accepts (non-blocking)
+        if (action === 'accepted') {
+            notifyRequesterDonorAccepted(requestId, donorUserId).catch(() => {});
+        }
+
+        // 5. Fetch Donor's own contact to confirm
         const [donorUser] = await pool.query(
             'SELECT name, phone FROM users WHERE id = ?',
             [donorUserId]
@@ -446,6 +452,9 @@ const updateLifecycleStatus = async (req, res) => {
             );
 
             extraMessage = ` Donation recorded in your history (Certificate ID: ${certificateId}) and request marked as FULFILLED! A ${cooldownDays}-day medical recovery cooldown is now active.`;
+
+            // D. Send confirmation email with certificate ID to donor (non-blocking)
+            notifyDonorDonationCompleted(currentResponse.request_id, donorUserId, certificateId).catch(() => {});
         }
 
         const statusDescriptions = {
