@@ -12,6 +12,7 @@ const donorRoutes = require('./routes/donorRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const responseRoutes = require('./routes/responseRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const campRoutes = require('./routes/campRoutes');
 
 // Load environment variables
 dotenv.config();
@@ -81,6 +82,9 @@ app.use('/api/responses', responseRoutes);
 // Phase 11 Emergency SOS Broadcast & Notification Routes
 app.use('/api/notifications', notificationRoutes);
 
+// Phase 13 Blood Donation Camps & Blood Banks Routes
+app.use('/api/camps', campRoutes);
+
 // Phase 10 Automated Cron Diagnostics Route
 app.get('/api/cron-status', (req, res) => {
     res.status(200).json({
@@ -101,6 +105,7 @@ app.listen(PORT, async () => {
     console.log(`📋 Requests API: http://localhost:${PORT}/api/requests`);
     console.log(`🛡️  Responses API: http://localhost:${PORT}/api/responses`);
     console.log(`📢 Notifications API: http://localhost:${PORT}/api/notifications`);
+    console.log(`⛺ Camps API: http://localhost:${PORT}/api/camps`);
     console.log(`⏱️  Cron Status: http://localhost:${PORT}/api/cron-status`);
     console.log('==================================================');
 

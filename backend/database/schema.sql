@@ -141,4 +141,31 @@ CREATE TABLE IF NOT EXISTS notification_logs (
     INDEX idx_notif_user (recipient_user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 8. Camp Pledges Table (Phase 13 Donor RSVP Attendance Tracking)
+CREATE TABLE IF NOT EXISTS camp_pledges (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    camp_id INT NOT NULL,
+    user_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (camp_id) REFERENCES camps(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_camp_user (camp_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 9. Verified Blood Banks Directory Table (Phase 13)
+CREATE TABLE IF NOT EXISTS blood_banks (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(160) NOT NULL,
+    category ENUM('Government', 'Charitable', 'Hospital') DEFAULT 'Hospital',
+    city VARCHAR(100) NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    helpline_phone VARCHAR(30) NOT NULL,
+    components_available VARCHAR(255) DEFAULT 'Whole Blood, PRBC, Platelets, FFP',
+    is_24x7 BOOLEAN DEFAULT TRUE,
+    license_number VARCHAR(80) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_bb_city (city)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
 

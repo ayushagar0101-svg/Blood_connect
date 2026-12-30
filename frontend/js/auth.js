@@ -86,6 +86,7 @@ const auth = {
         const donorPortalPath = isInDonorSubfolder ? 'dashboard.html' : `${prefix}donor/dashboard.html`;
         const createRequestPath = isInRequesterSubfolder ? 'create-request.html' : `${prefix}requester/create-request.html`;
         const myRequestsPath = isInRequesterSubfolder ? 'my-requests.html' : `${prefix}requester/my-requests.html`;
+        const campsPath = `${prefix}camps.html`;
         const loginPath = `${prefix}login.html`;
         const registerPath = `${prefix}register.html`;
 
@@ -126,6 +127,9 @@ const auth = {
                         </span>
                     </div>
                     ${portalBtn}
+                    <a href="${campsPath}" class="btn btn-secondary" style="padding: 6px 14px; font-size: 13px;">
+                        <i class="fa-solid fa-tent"></i> Camps &amp; Banks
+                    </a>
                     <button id="btnLogout" class="btn btn-secondary" style="padding: 6px 14px; font-size: 13px;">
                         <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
                     </button>
@@ -141,6 +145,9 @@ const auth = {
         } else {
             navAuthContainer.innerHTML = `
                 <div style="display: flex; align-items: center; gap: 10px;">
+                    <a href="${campsPath}" class="btn btn-secondary" style="padding: 8px 14px; font-size: 14px;">
+                        <i class="fa-solid fa-tent"></i> Camps &amp; Banks
+                    </a>
                     <a href="${loginPath}" class="btn btn-secondary" style="padding: 8px 16px; font-size: 14px;">
                         <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
                     </a>

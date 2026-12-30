@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Blood Donation Camps &amp; Blood Banks - BloodConnect</title>
+    <!-- Font Awesome for Professional Monochromatic Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css?v=20261230_03">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="container nav-container">
+            <a href="index.html" class="brand">
+                <i class="fa-solid fa-droplet brand-icon"></i>
+                Blood<span>Connect</span>
+            </a>
+
+            <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <a href="index.html" class="btn btn-secondary" style="padding: 7px 14px; font-size: 13px;">
+                    <i class="fa-solid fa-house"></i> Home
+                </a>
+                <div id="navAuthLinks"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container" style="margin-top: 32px; margin-bottom: 60px;">
+
+        <!-- Header & Actions -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
+            <div>
+                <a href="index.html" style="font-size: 13px; color: var(--text-secondary); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Home
+                </a>
+                <h1 style="font-size: 26px; font-weight: 800; color: var(--secondary); display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-tent"></i> Blood Donation Camps &amp; Blood Banks
+                </h1>
+                <p style="color: var(--text-secondary); font-size: 14px; margin-top: 4px;">
+                    Find upcoming community blood drives, pledge your attendance, or contact 24x7 licensed regional blood banks.
+                </p>
+            </div>
+
+            <button type="button" id="btnToggleHostCamp" class="btn btn-primary" style="padding: 10px 18px; font-size: 14px;">
+                <i class="fa-solid fa-plus"></i> Host a Donation Camp
+            </button>
+        </div>
+
+        <!-- Alert Container -->
+        <div id="alertBox" class="alert"></div>
+
+        <!-- Host a Camp Collapsible Form -->
+        <div id="hostCampCard" class="request-form-card" style="display: none; margin-bottom: 26px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 style="font-size: 18px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <i class="fa-solid fa-calendar-plus"></i> Publish New Blood Donation Camp
+                </h2>
+                <button type="button" id="btnCloseHostForm" class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">
+                    <i class="fa-solid fa-xmark"></i> Close
+                </button>
+            </div>
+
+            <form id="hostCampForm">
+                <div class="form-row form-col-2">
+                    <div class="form-group">
+                        <label for="campTitle">Camp Title *</label>
+                        <input type="text" id="campTitle" class="form-control" placeholder="e.g. City Youth Voluntary Blood Drive" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="campCity">City *</label>
+                        <input type="text" id="campCity" class="form-control" placeholder="e.g. Gwalior" required>
+                    </div>
+                </div>
+
+                <div class="form-row form-col-2">
+                    <div class="form-group">
+                        <label for="campVenue">Venue / Address *</label>
+                        <input type="text" id="campVenue" class="form-control" placeholder="e.g. Community Hall, Lashkar" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="campPhone">Organizer Helpline Phone *</label>
+                        <input type="text" id="campPhone" class="form-control" placeholder="e.g. 9876543210" required>
+                    </div>
+                </div>
+
+                <div class="form-row form-col-3">
+                    <div class="form-group">
+                        <label for="campDate">Camp Date *</label>
+                        <input type="date" id="campDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="campStartTime">Start Time *</label>
+                        <input type="time" id="campStartTime" class="form-control" value="09:30" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="campEndTime">End Time *</label>
+                        <input type="time" id="campEndTime" class="form-control" value="16:30" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="campDescription">Camp Notes / Facilities</label>
+                    <input type="text" id="campDescription" class="form-control" placeholder="e.g. Refreshments & digital appreciation certificates included">
+                </div>
+
+                <button type="submit" id="btnSubmitCamp" class="btn btn-primary" style="padding: 10px 22px; font-size: 14px;">
+                    <i class="fa-solid fa-paper-plane"></i> Publish Donation Camp
+                </button>
+            </form>
+        </div>
+
+        <!-- City Filter Bar -->
+        <div class="card" style="padding: 16px 20px; margin-bottom: 20px;">
+            <form id="directorySearchForm" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <div style="flex: 1; min-width: 220px;">
+                    <input type="text" id="filterCityInput" class="form-control" placeholder="Filter camps & blood banks by city (e.g. Gwalior, Delhi)...">
+                </div>
+                <button type="submit" class="btn btn-primary" style="padding: 10px 18px; font-size: 13px;">
+                    <i class="fa-solid fa-magnifying-glass"></i> Filter City
+                </button>
+                <button type="button" id="btnResetCity" class="btn btn-secondary" style="padding: 10px 14px; font-size: 13px;">
+                    <i class="fa-solid fa-rotate-left"></i> Show All
+                </button>
+            </form>
+        </div>
+
+        <!-- Directory Switcher Tabs -->
+        <div class="directory-tabs">
+            <button type="button" id="tabCampsBtn" class="directory-tab-btn active">
+                <i class="fa-solid fa-calendar-days"></i> Upcoming Donation Camps (<span id="campsCountBadge">0</span>)
+            </button>
+            <button type="button" id="tabBanksBtn" class="directory-tab-btn">
+                <i class="fa-solid fa-building-columns"></i> Verified Blood Banks (<span id="banksCountBadge">0</span>)
+            </button>
+        </div>
+
+        <!-- Tab 1: Upcoming Camps Grid -->
+        <div id="campsPanel">
+            <div id="campsGridContainer" class="camps-grid">
+                <div style="grid-column: 1 / -1; text-align: center; padding: 40px 0; color: var(--text-secondary);">
+                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom: 8px; display: block;"></i>
+                    Loading upcoming blood donation camps...
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Verified Blood Banks List -->
+        <div id="bloodBanksPanel" style="display: none;">
+            <div id="bloodBanksListContainer">
+                <div style="text-align: center; padding: 40px 0; color: var(--text-secondary);">
+                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px; color: var(--primary); margin-bottom: 8px; display: block;"></i>
+                    Loading verified regional blood banks...
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            BloodConnect &copy; 2026 | Saving Lives Together
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="js/config.js?v=20261230_03"></script>
+    <script src="js/api.js?v=20261230_03"></script>
+    <script src="js/auth.js?v=20261230_03"></script>
+    <script src="js/camps.js?v=20261230_03"></script>
+</body>
+</html>
