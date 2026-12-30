@@ -1450,6 +1450,128 @@ footer {
     font-size: 12px;
 }
 
+/* ==========================================================================
+   Phase 12: Gamification Badges, Leaderboard & Certificate Verification Styling
+   ========================================================================== */
+.impact-summary-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.impact-metric-box {
+    background: #F9FAFB;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+}
+
+.impact-metric-value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--secondary);
+    display: block;
+}
+
+.impact-metric-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.badges-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.badge-tier-card {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px 12px;
+    text-align: center;
+    background: #FFFFFF;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.badge-tier-card.unlocked {
+    border-color: var(--primary);
+    background: #FEF2F2;
+    box-shadow: var(--shadow-sm);
+}
+
+.badge-tier-card.locked {
+    background: #F9FAFB;
+    opacity: 0.72;
+}
+
+.badge-tier-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    margin: 0 auto 10px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: #E5E7EB;
+    color: #6B7280;
+}
+
+.badge-tier-card.unlocked .badge-tier-icon {
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+.badge-tier-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--secondary);
+    margin-bottom: 4px;
+}
+
+.badge-tier-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    margin-bottom: 8px;
+}
+
+.leaderboard-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: #FFFFFF;
+    margin-bottom: 8px;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.leaderboard-rank {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #F3F4F6;
+    color: var(--secondary);
+    font-weight: 800;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.leaderboard-rank.top-1 {
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+
 
 
 

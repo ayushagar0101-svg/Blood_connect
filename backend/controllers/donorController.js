@@ -5,6 +5,8 @@ const {
     isUniversalDonor,
     maskPhoneNumber
 } = require('../utils/compatibility');
+const { computeDonorGamification } = require('../utils/gamification');
+const { generateCertificatePdf } = require('../utils/certificateGenerator');
 
 /**
  * @desc    Create or Update Donor Profile
@@ -452,10 +454,212 @@ const getDonationHistory = async (req, res) => {
     }
 };
 
+/**
+ * @desc    Get Gamification Stats, Badges & Impact Counter for Current Donor
+ * @route   GET /api/donor/gamification
+ * @access  Private (Donor only)
+ */
+const getGamificationStats = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        const [profileRows] = await pool.query(
+            'SELECT total_donations FROM donor_profiles WHERE user_id = ?',
+            [userId]
+        );
+
+        const [historyAgg] = await pool.query(
+            'SELECT COUNT(*) AS history_count, COALESCE(SUM(units_donated), 0) AS total_units FROM donation_history WHERE donor_id = ?',
+            [userId]
+        );
+
+        const profileTotal = profileRows[0]?.total_donations || 0;
+        const historyCount = parseInt(historyAgg[0]?.history_count, 10) || 0;
+        const effectiveDonations = Math.max(profileTotal, historyCount);
+        const totalUnits = parseInt(historyAgg[0]?.total_units, 10) || effectiveDonations;
+
+        const stats = computeDonorGamification(effectiveDonations, totalUnits);
+
+        return res.status(200).json({
+            success: true,
+            gamification: stats
+        });
+    } catch (error) {
+        console.error('Error in getGamificationStats:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error computing gamification badges.',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * @desc    Generate & Download Official PDF Donation Certificate
+ * @route   GET /api/donor/certificate/:certificateId
+ * @access  Private (Donor only)
+ */
+const downloadCertificate = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { certificateId } = req.params;
+
+        const [rows] = await pool.query(
+            `SELECT dh.*, u.name AS donor_name, br.hospital_city
+             FROM donation_history dh
+             JOIN users u ON dh.donor_id = u.id
+             LEFT JOIN blood_requests br ON dh.request_id = br.id
+             WHERE dh.certificate_id = ? AND dh.donor_id = ?`,
+            [certificateId, userId]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Donation certificate not found or unauthorized.'
+            });
+        }
+
+        const record = rows[0];
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="BloodConnect-Certificate-${record.certificate_id}.pdf"`);
+
+        generateCertificatePdf(
+            {
+                certificateId: record.certificate_id,
+                donorName: record.donor_name,
+                bloodGroup: record.blood_group,
+                componentDonated: record.component_donated,
+                unitsDonated: record.units_donated,
+                hospitalName: record.hospital_name,
+                hospitalCity: record.hospital_city,
+                donatedAt: record.donated_at
+            },
+            res
+        );
+    } catch (error) {
+        console.error('Error generating PDF certificate:', error);
+        if (!res.headersSent) {
+            return res.status(500).json({
+                success: false,
+                message: 'Server error generating PDF certificate.',
+                error: error.message
+            });
+        }
+    }
+};
+
+/**
+ * @desc    Public Certificate Authenticity Verification
+ * @route   GET /api/donor/verify-certificate/:certificateId
+ * @access  Public
+ */
+const verifyCertificate = async (req, res) => {
+    try {
+        const { certificateId } = req.params;
+        if (!certificateId || !certificateId.trim()) {
+            return res.status(400).json({
+                success: false,
+                valid: false,
+                message: 'Please provide a Certificate ID.'
+            });
+        }
+
+        const [rows] = await pool.query(
+            `SELECT dh.certificate_id, dh.hospital_name, dh.blood_group, dh.component_donated,
+                    dh.units_donated, dh.donated_at, u.name AS donor_name, br.hospital_city
+             FROM donation_history dh
+             JOIN users u ON dh.donor_id = u.id
+             LEFT JOIN blood_requests br ON dh.request_id = br.id
+             WHERE dh.certificate_id = ?`,
+            [certificateId.trim()]
+        );
+
+        if (rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                valid: false,
+                message: 'No verified donation record found for this Certificate ID.'
+            });
+        }
+
+        const r = rows[0];
+        return res.status(200).json({
+            success: true,
+            valid: true,
+            certificate: {
+                certificateId: r.certificate_id,
+                donorName: r.donor_name,
+                bloodGroup: r.blood_group,
+                componentDonated: r.component_donated,
+                unitsDonated: r.units_donated,
+                hospitalName: r.hospital_name,
+                hospitalCity: r.hospital_city,
+                donatedAt: r.donated_at
+            }
+        });
+    } catch (error) {
+        console.error('Error in verifyCertificate:', error);
+        return res.status(500).json({
+            success: false,
+            valid: false,
+            message: 'Server error verifying certificate.',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * @desc    Public Top Donors Leaderboard
+ * @route   GET /api/donor/leaderboard
+ * @access  Public
+ */
+const getLeaderboard = async (req, res) => {
+    try {
+        const [rows] = await pool.query(
+            `SELECT dp.user_id, dp.blood_group, dp.city, dp.total_donations, u.name
+             FROM donor_profiles dp
+             JOIN users u ON dp.user_id = u.id
+             ORDER BY dp.total_donations DESC, dp.updated_at ASC
+             LIMIT 10`
+        );
+
+        const leaderboard = rows.map((row, idx) => {
+            const gamification = computeDonorGamification(row.total_donations);
+            return {
+                rank: idx + 1,
+                name: row.name,
+                bloodGroup: row.blood_group,
+                city: row.city,
+                totalDonations: row.total_donations || 0,
+                livesSaved: gamification.livesPotentiallySaved,
+                tier: gamification.currentTier
+            };
+        });
+
+        return res.status(200).json({
+            success: true,
+            total: leaderboard.length,
+            leaderboard
+        });
+    } catch (error) {
+        console.error('Error in getLeaderboard:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Server error retrieving donor leaderboard.',
+            error: error.message
+        });
+    }
+};
+
 module.exports = {
     createOrUpdateProfile,
     getMyProfile,
     toggleAvailability,
     searchDonors,
-    getDonationHistory
+    getDonationHistory,
+    getGamificationStats,
+    downloadCertificate,
+    verifyCertificate,
+    getLeaderboard
 };

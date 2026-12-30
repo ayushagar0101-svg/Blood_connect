@@ -7,11 +7,17 @@ const {
     getMyProfile,
     toggleAvailability,
     searchDonors,
-    getDonationHistory
+    getDonationHistory,
+    getGamificationStats,
+    downloadCertificate,
+    verifyCertificate,
+    getLeaderboard
 } = require('../controllers/donorController');
 
-// Public Route: Emergency search for compatible donors
+// Public Routes
 router.get('/search', searchDonors);
+router.get('/leaderboard', getLeaderboard);
+router.get('/verify-certificate/:certificateId', verifyCertificate);
 
 // Protected Routes (Requires 'donor' role)
 router.use(verifyToken, checkRole('donor'));
@@ -19,5 +25,7 @@ router.get('/profile', getMyProfile);
 router.post('/profile', createOrUpdateProfile);
 router.patch('/availability', toggleAvailability);
 router.get('/history', getDonationHistory);
+router.get('/gamification', getGamificationStats);
+router.get('/certificate/:certificateId', downloadCertificate);
 
 module.exports = router;

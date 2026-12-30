@@ -9,7 +9,7 @@
     <title>Donor Portal - BloodConnect</title>
     <!-- Font Awesome for Monochromatic Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="../css/style.css?v=20261201_01">
+    <link rel="stylesheet" href="../css/style.css?v=20261230_02">
 </head>
 <body>
 
@@ -124,6 +124,29 @@
                 <span><i class="fa-solid fa-calendar-check"></i> Last Donated: <strong id="cooldownLastDonated">-</strong></span>
                 <span><i class="fa-solid fa-calendar-day"></i> Next Eligible Date: <strong id="cooldownNextEligible">-</strong></span>
                 <span id="cooldownProgressLabel">0% Recovered</span>
+            </div>
+        </div>
+
+        <!-- Phase 12: Impact, Milestone Badges & Honors Card -->
+        <div id="gamificationSection" class="card" style="margin-bottom: 24px;">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-award"></i> Impact, Milestone Badges &amp; Honors
+                    </h2>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">
+                        Track your life-saving impact, honor tiers, and verified appreciation certificates.
+                    </p>
+                </div>
+                <span id="gamificationTierBadge" class="badge-status badge-success" style="font-size: 12px;">
+                    Ready Hero
+                </span>
+            </div>
+
+            <div id="gamificationContent">
+                <div style="text-align: center; padding: 20px 0; color: var(--text-secondary); font-size: 13px;">
+                    <i class="fa-solid fa-circle-notch fa-spin"></i> Calculating donor impact &amp; milestone badges...
+                </div>
             </div>
         </div>
 
@@ -339,10 +362,10 @@
     </footer>
 
     <!-- Scripts -->
-    <script src="../js/config.js?v=20261230_01"></script>
-    <script src="../js/api.js?v=20261230_01"></script>
-    <script src="../js/auth.js?v=20261230_01"></script>
-    <script src="../js/donor.js?v=20261230_01"></script>
+    <script src="../js/config.js?v=20261230_02"></script>
+    <script src="../js/api.js?v=20261230_02"></script>
+    <script src="../js/auth.js?v=20261230_02"></script>
+    <script src="../js/donor.js?v=20261230_02"></script>
 </body>
 </html>
 

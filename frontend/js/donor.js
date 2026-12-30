@@ -603,6 +603,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             await loadDonorProfile();
                             await loadIncomingRequests();
                             await loadDonationHistory();
+                            await loadGamificationStats();
                             showAlert(res.data.message, 'success');
                         } else {
                             await loadIncomingRequests();
@@ -667,6 +668,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <th>Component</th>
                                 <th>Units</th>
                                 <th>Certificate ID</th>
+                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -678,14 +680,120 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     <td>${(item.component_donated || 'whole_blood').replace('_', ' ').toUpperCase()}</td>
                                     <td>${item.units_donated || 1} Unit${(item.units_donated || 1) > 1 ? 's' : ''}</td>
                                     <td><span class="cert-pill"><i class="fa-solid fa-award"></i> ${item.certificate_id}</span></td>
+                                    <td>
+                                        <button type="button" class="btn btn-primary btn-download-cert" data-cert-id="${item.certificate_id}" style="padding: 5px 10px; font-size: 11px; white-space: nowrap;">
+                                            <i class="fa-solid fa-file-pdf"></i> Download PDF
+                                        </button>
+                                    </td>
                                 </tr>
                             `).join('')}
                         </tbody>
                     </table>
                 </div>
             `;
+
+            // Attach PDF Certificate Download Handlers (Phase 12)
+            document.querySelectorAll('.btn-download-cert').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const certId = btn.getAttribute('data-cert-id');
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Generating...';
+
+                    try {
+                        const response = await fetch(`${CONFIG.API_BASE_URL}/donor/certificate/${encodeURIComponent(certId)}`, {
+                            headers: { 'Authorization': `Bearer ${auth.getToken()}` }
+                        });
+                        if (!response.ok) {
+                            throw new Error('Failed to generate certificate PDF.');
+                        }
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `BloodConnect-Certificate-${certId}.pdf`;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        window.URL.revokeObjectURL(url);
+                    } catch (err) {
+                        showAlert(err.message || 'Error downloading PDF certificate.', 'error');
+                    } finally {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-file-pdf"></i> Download PDF';
+                    }
+                });
+            });
         } catch (err) {
             donationHistoryContainer.innerHTML = `<div style="padding: 16px; color: var(--danger); font-size: 13px;">Network error loading donation history.</div>`;
+        }
+    }
+
+    // =========================================================================
+    // Phase 12: Gamification & Milestone Badges Loader
+    // =========================================================================
+    const gamificationContent = document.getElementById('gamificationContent');
+    const gamificationTierBadge = document.getElementById('gamificationTierBadge');
+
+    async function loadGamificationStats() {
+        if (!gamificationContent) return;
+
+        try {
+            const res = await api.get('/donor/gamification');
+            if (!res.ok || !res.data.success) {
+                gamificationContent.innerHTML = `<div style="padding: 12px; color: var(--danger); font-size: 13px;">Unable to load milestone badges.</div>`;
+                return;
+            }
+
+            const g = res.data.gamification;
+            if (gamificationTierBadge) {
+                gamificationTierBadge.innerHTML = `<i class="fa-solid ${g.currentTier.icon}"></i> ${g.currentTier.name}`;
+            }
+
+            const nextHtml = g.nextTier
+                ? `<div style="margin-bottom: 14px;">
+                     <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">
+                         <span>Next Milestone: <strong>${g.nextTier.name}</strong> (${g.nextTier.donationsNeeded} more donation${g.nextTier.donationsNeeded === 1 ? '' : 's'})</span>
+                         <span><strong>${g.nextTier.progressPercent}%</strong></span>
+                     </div>
+                     <div class="cooldown-progress-track" style="margin: 0; background: #F3F4F6; border-color: var(--border-color);">
+                         <div class="cooldown-progress-fill" style="width: ${g.nextTier.progressPercent}%; background: var(--primary);"></div>
+                     </div>
+                   </div>`
+                : `<div style="font-size: 13px; font-weight: 700; color: var(--success); margin-bottom: 12px;"><i class="fa-solid fa-trophy"></i> Maximum Milestone Tier Reached!</div>`;
+
+            gamificationContent.innerHTML = `
+                <div class="impact-summary-bar">
+                    <div class="impact-metric-box">
+                        <span class="impact-metric-value">${g.totalDonations}</span>
+                        <span class="impact-metric-label"><i class="fa-solid fa-droplet"></i> Verified Donations</span>
+                    </div>
+                    <div class="impact-metric-box">
+                        <span class="impact-metric-value" style="color: var(--primary);">${g.livesPotentiallySaved}</span>
+                        <span class="impact-metric-label"><i class="fa-solid fa-heart-pulse"></i> Lives Potentially Saved</span>
+                    </div>
+                    <div class="impact-metric-box">
+                        <span class="impact-metric-value">${g.totalUnits}</span>
+                        <span class="impact-metric-label"><i class="fa-solid fa-cubes-stacked"></i> Blood Units Contributed</span>
+                    </div>
+                </div>
+                ${nextHtml}
+                <div class="badges-grid">
+                    ${g.badges.map(b => `
+                        <div class="badge-tier-card ${b.unlocked ? 'unlocked' : 'locked'}">
+                            <div class="badge-tier-icon">
+                                <i class="fa-solid ${b.icon}"></i>
+                            </div>
+                            <div class="badge-tier-title">${b.name}</div>
+                            <div class="badge-tier-desc">${b.desc}</div>
+                            <span class="badge-status ${b.unlocked ? 'badge-success' : 'badge-pending'}" style="font-size: 10px; padding: 2px 8px;">
+                                ${b.progressText}
+                            </span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        } catch (err) {
+            gamificationContent.innerHTML = `<div style="padding: 12px; color: var(--danger); font-size: 13px;">Network error loading gamification stats.</div>`;
         }
     }
 
@@ -693,5 +801,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadDonorProfile();
     await loadIncomingRequests();
     await loadDonationHistory();
+    await loadGamificationStats();
 });
 

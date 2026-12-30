@@ -548,4 +548,90 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     loadLiveSosAlerts();
+
+    // =========================================================================
+    // Phase 12: Community Leaderboard & Public Certificate Verifier
+    // =========================================================================
+    async function loadLeaderboard() {
+        const container = document.getElementById('leaderboardContainer');
+        if (!container) return;
+
+        try {
+            const res = await api.get('/donor/leaderboard');
+            if (!res.ok || !res.data.success) {
+                container.innerHTML = `<div style="font-size: 13px; color: var(--text-secondary);">Unable to load leaderboard.</div>`;
+                return;
+            }
+
+            const list = res.data.leaderboard || [];
+            if (list.length === 0) {
+                container.innerHTML = `<div style="font-size: 13px; color: var(--text-secondary);">No registered donors yet.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.slice(0, 5).map(item => `
+                <div class="leaderboard-row">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span class="leaderboard-rank ${item.rank === 1 ? 'top-1' : ''}">#${item.rank}</span>
+                        <div>
+                            <div style="font-size: 13px; font-weight: 700; color: var(--secondary);">${item.name}</div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">
+                                <i class="fa-solid ${item.tier.icon}"></i> ${item.tier.name} &bull; ${item.city}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span class="badge-status badge-sos" style="font-size: 11px; padding: 2px 7px;">${item.bloodGroup}</span>
+                        <span style="font-size: 12px; font-weight: 700; color: var(--secondary);">
+                            ${item.totalDonations} Donation${item.totalDonations === 1 ? '' : 's'}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        } catch (err) {
+            container.innerHTML = `<div style="font-size: 13px; color: var(--text-secondary);">Error loading leaderboard.</div>`;
+        }
+    }
+
+    const verifyCertForm = document.getElementById('verifyCertForm');
+    if (verifyCertForm) {
+        verifyCertForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const certId = document.getElementById('verifyCertInput').value.trim();
+            const resultBox = document.getElementById('verifyCertResult');
+            const btnVerify = document.getElementById('btnVerifyCert');
+            if (!certId || !resultBox) return;
+
+            btnVerify.disabled = true;
+            btnVerify.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Checking...';
+            resultBox.style.display = 'block';
+            resultBox.innerHTML = `<div style="font-size: 13px; color: var(--text-secondary);">Verifying certificate registry...</div>`;
+
+            const res = await api.get(`/donor/verify-certificate/${encodeURIComponent(certId)}`);
+            btnVerify.disabled = false;
+            btnVerify.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Verify ID';
+
+            if (res.ok && res.data.valid) {
+                const c = res.data.certificate;
+                resultBox.innerHTML = `
+                    <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: var(--radius-md); padding: 12px 14px; font-size: 13px; color: #065F46;">
+                        <div style="font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-circle-check"></i> VALID OFFICIAL CERTIFICATE
+                        </div>
+                        <div>Donor: <strong>${c.donorName}</strong> (${c.bloodGroup})</div>
+                        <div>Hospital: <strong>${c.hospitalName}</strong>${c.hospitalCity ? `, ${c.hospitalCity}` : ''}</div>
+                        <div>Donation: ${c.unitsDonated} Unit(s) ${(c.componentDonated || 'whole_blood').replace('_', ' ').toUpperCase()} &bull; ${new Date(c.donatedAt).toLocaleDateString()}</div>
+                    </div>
+                `;
+            } else {
+                resultBox.innerHTML = `
+                    <div style="background: #FEE2E2; border: 1px solid #FCA5A5; border-radius: var(--radius-md); padding: 12px 14px; font-size: 13px; color: #991B1B;">
+                        <i class="fa-solid fa-circle-xmark"></i> ${res.data?.message || 'Certificate ID not found in registry.'}
+                    </div>
+                `;
+            }
+        });
+    }
+
+    loadLeaderboard();
 });

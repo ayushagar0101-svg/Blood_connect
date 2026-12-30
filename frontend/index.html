@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Leaflet.js Interactive Map CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="css/style.css?v=20261202_03">
+    <link rel="stylesheet" href="css/style.css?v=20261230_02">
 </head>
 <body>
 
@@ -386,10 +386,57 @@
                         <span><strong>Phase 11:</strong> Emergency SOS Broadcast &amp; Email Alerts (Verified)</span>
                     </li>
                     <li class="checklist-item">
-                        <span class="check-icon check-pending">12-15</span>
-                        <span>Dynamic PDF Certificates, Blood Donation Camps, Bilingual UI &amp; PWA</span>
+                        <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
+                        <span><strong>Phase 12:</strong> Gamification Badges &amp; Dynamic PDF Certificates (Verified)</span>
+                    </li>
+                    <li class="checklist-item">
+                        <span class="check-icon check-pending">13-15</span>
+                        <span>Blood Donation Camps Directory, Bilingual UI (EN/HI) &amp; PWA Support</span>
                     </li>
                 </ul>
+            </div>
+
+        </div>
+
+        <!-- Phase 12: Community Blood Heroes Leaderboard & Instant Certificate Verification -->
+        <div class="content-grid" style="margin-top: 24px;">
+
+            <!-- Top Voluntary Donors Leaderboard -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-trophy"></i> Community Blood Heroes Leaderboard
+                    </h2>
+                    <span class="badge-status badge-success" style="font-size: 11px;">Live Rankings</span>
+                </div>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
+                    Recognizing top voluntary donors actively saving lives across our network.
+                </p>
+                <div id="leaderboardContainer">
+                    <div style="text-align: center; padding: 20px; color: var(--text-secondary); font-size: 13px;">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Loading leaderboard...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Public Certificate Verification Widget -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-award"></i> Verify Donation Certificate
+                    </h2>
+                    <span class="badge-status badge-pending" style="font-size: 11px;">Official Registry</span>
+                </div>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
+                    Enter a BloodConnect Certificate ID (e.g. <code>BC-CERT-...</code>) to verify authenticity of a voluntary blood donation.
+                </p>
+                <form id="verifyCertForm" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <input type="text" id="verifyCertInput" class="form-control" placeholder="Enter Certificate ID (e.g. BC-CERT-...)" required style="flex: 1; min-width: 200px;">
+                    <button type="submit" id="btnVerifyCert" class="btn btn-primary" style="padding: 10px 18px; font-size: 13px;">
+                        <i class="fa-solid fa-magnifying-glass"></i> Verify ID
+                    </button>
+                </form>
+                <div id="verifyCertResult" style="margin-top: 14px; display: none;"></div>
             </div>
 
         </div>
@@ -405,10 +452,10 @@
     <!-- Leaflet.js Interactive Map Script -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Scripts (with Cache-Busting Version Query) -->
-    <script src="js/config.js?v=20261230_01"></script>
-    <script src="js/api.js?v=20261230_01"></script>
-    <script src="js/auth.js?v=20261230_01"></script>
-    <script src="js/search.js?v=20261230_01"></script>
+    <script src="js/config.js?v=20261230_02"></script>
+    <script src="js/api.js?v=20261230_02"></script>
+    <script src="js/auth.js?v=20261230_02"></script>
+    <script src="js/search.js?v=20261230_02"></script>
     <script>
         const connectionBadge = document.getElementById('connectionBadge');
         const badgeText = document.getElementById('badgeText');
