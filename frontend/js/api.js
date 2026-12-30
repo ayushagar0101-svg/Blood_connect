@@ -35,6 +35,13 @@ const api = {
             }
             const response = await fetch(`${CONFIG.API_BASE_URL}${endpoint}`, options);
             const data = await response.json();
+
+            if (response.status === 401 && !endpoint.startsWith('/auth/login')) {
+                if (typeof auth !== 'undefined' && typeof auth.clearSession === 'function') {
+                    auth.clearSession();
+                }
+            }
+
             return {
                 ok: response.ok,
                 status: response.status,

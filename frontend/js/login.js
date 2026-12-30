@@ -7,7 +7,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const alertBox = document.getElementById('alertBox');
     const btnSubmit = document.getElementById('btnSubmit');
 
-    // If user is already logged in, redirect them to index.html
+    // Show helpful notice if redirected from an expired session
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('expired') === '1') {
+        alertBox.className = 'alert alert-error';
+        alertBox.textContent = 'Your previous login session expired. Please sign in again to continue.';
+        alertBox.style.display = 'block';
+    }
+
+    // If user is already logged in with a valid non-expired token, redirect to index.html
     if (auth.isAuthenticated()) {
         window.location.href = 'index.html';
         return;

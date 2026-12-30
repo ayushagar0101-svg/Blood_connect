@@ -15,7 +15,7 @@ const generateToken = (user) => {
         },
         process.env.JWT_SECRET || 'bloodconnect_super_secret_jwt_key_2026',
         {
-            expiresIn: process.env.JWT_EXPIRES_IN || '7d'
+            expiresIn: process.env.JWT_EXPIRES_IN || '30d'
         }
     );
 };

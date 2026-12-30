@@ -30,8 +30,39 @@ const auth = {
         localStorage.removeItem(this.USER_KEY);
     },
 
+    /**
+     * Checks whether a JWT token is malformed or expired client-side
+     * @param {string} token
+     * @returns {boolean}
+     */
+    isTokenExpired(token) {
+        if (!token) return true;
+        try {
+            const parts = token.split('.');
+            if (parts.length !== 3) return true;
+            const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            const payload = JSON.parse(atob(base64));
+            if (!payload.exp) return false;
+            return Date.now() >= payload.exp * 1000;
+        } catch (e) {
+            return true;
+        }
+    },
+
     isAuthenticated() {
-        return !!this.getToken();
+        const token = this.getToken();
+        if (!token) return false;
+        if (this.isTokenExpired(token)) {
+            this.clearSession();
+            return false;
+        }
+        return true;
+    },
+
+    handleExpiredSession() {
+        this.clearSession();
+        const isInSubfolder = window.location.pathname.includes('/donor/') || window.location.pathname.includes('/requester/');
+        window.location.href = isInSubfolder ? '../login.html?expired=1' : 'login.html?expired=1';
     },
 
     logout() {

@@ -252,6 +252,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 setTimeout(() => {
                     window.location.href = 'my-requests.html';
                 }, 1500);
+            } else if (response.status === 401) {
+                showAlert('Your login session has expired. Redirecting to Sign In...', 'error');
+                setTimeout(() => {
+                    auth.handleExpiredSession();
+                }, 1200);
             } else {
                 showAlert(result.message || 'Error creating blood request. Please check your inputs.', 'error');
             }
