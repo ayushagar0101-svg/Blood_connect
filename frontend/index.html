@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,12 +8,16 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>BloodConnect - Life Saving Donor Platform</title>
+    <meta name="theme-color" content="#C8102E">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
     <!-- Font Awesome for Professional Monochromatic Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Leaflet.js Interactive Map CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="css/style.css?v=20261230_03">
+    <link rel="stylesheet" href="css/style.css?v=20261231_01">
 </head>
+
 <body>
 
     <!-- Header / Navbar -->
@@ -22,7 +27,7 @@
                 <i class="fa-solid fa-droplet brand-icon"></i>
                 Blood<span>Connect</span>
             </a>
-            
+
             <div style="display: flex; align-items: center; gap: 16px;">
                 <!-- Server Badge -->
                 <div id="connectionBadge" class="badge-status badge-pending">
@@ -39,16 +44,20 @@
     <!-- Hero Section -->
     <section class="hero">
         <div class="container">
-            <h1>Emergency Blood Donor Finder</h1>
-            <p>Connecting eligible voluntary donors with families and hospitals using clinically verified matching rules and real-time proximity mapping.</p>
+            <h1 data-i18n="heroTitle">Emergency Blood Donor Finder</h1>
+            <p data-i18n="heroSubtitle">Connecting eligible voluntary donors with families and hospitals using
+                clinically verified matching rules and real-time proximity mapping.</p>
             <div style="margin-top: 20px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
-                <a href="requester/create-request.html" class="btn btn-primary" style="padding: 10px 22px; font-size: 14px; box-shadow: 0 4px 14px rgba(200, 16, 46, 0.4);">
+                <a href="requester/create-request.html" data-i18n="heroRaiseRequest" class="btn btn-primary"
+                    style="padding: 10px 22px; font-size: 14px; box-shadow: 0 4px 14px rgba(200, 16, 46, 0.4);">
                     <i class="fa-solid fa-hand-holding-medical"></i> Raise Emergency Blood Request
                 </a>
-                <a href="requester/my-requests.html" class="btn btn-secondary" style="padding: 10px 18px; font-size: 14px; background: rgba(255, 255, 255, 0.9);">
+                <a href="requester/my-requests.html" data-i18n="heroMyRequests" class="btn btn-secondary"
+                    style="padding: 10px 18px; font-size: 14px; background: rgba(255, 255, 255, 0.9);">
                     <i class="fa-solid fa-list-check"></i> My Requests
                 </a>
-                <a href="camps.html" class="btn btn-secondary" style="padding: 10px 18px; font-size: 14px; background: rgba(255, 255, 255, 0.9);">
+                <a href="camps.html" data-i18n="heroCampsBanks" class="btn btn-secondary"
+                    style="padding: 10px 18px; font-size: 14px; background: rgba(255, 255, 255, 0.9);">
                     <i class="fa-solid fa-tent"></i> Camps &amp; Blood Banks
                 </a>
             </div>
@@ -63,16 +72,21 @@
 
         <!-- Phase 5 & 6: Smart Compatibility Search Bar & Haversine Geolocation Card -->
         <div id="searchSection" class="search-hero-card">
-            <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+            <div
+                style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
                 <div>
-                    <h2 style="font-size: 20px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 10px;">
+                    <h2 data-i18n="searchTitle"
+                        style="font-size: 20px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 10px;">
                         <i class="fa-solid fa-location-crosshairs"></i> Proximity &amp; Compatibility Donor Search
                     </h2>
-                    <p style="font-size: 14px; color: var(--text-secondary); margin-top: 4px;">
-                        Search clinically compatible donors by distance radius using the Haversine formula and interactive OpenStreetMap.
+                    <p data-i18n="searchSubtitle"
+                        style="font-size: 14px; color: var(--text-secondary); margin-top: 4px;">
+                        Search clinically compatible donors by distance radius using the Haversine formula and
+                        interactive OpenStreetMap.
                     </p>
                 </div>
-                <button type="button" id="btnUseCurrentGPS" class="btn btn-secondary" style="padding: 7px 14px; font-size: 13px;">
+                <button type="button" id="btnUseCurrentGPS" data-i18n="btnUseGps" class="btn btn-secondary"
+                    style="padding: 7px 14px; font-size: 13px;">
                     <i class="fa-solid fa-crosshairs"></i> Use My Current GPS
                 </button>
             </div>
@@ -81,13 +95,15 @@
             <input type="hidden" id="searchLat">
             <input type="hidden" id="searchLng">
 
-            <div id="gpsStatusNotice" style="display: none; font-size: 12px; color: var(--success); font-weight: 600; margin-bottom: 14px;"></div>
+            <div id="gpsStatusNotice"
+                style="display: none; font-size: 12px; color: var(--success); font-weight: 600; margin-bottom: 14px;">
+            </div>
 
             <form id="smartSearchForm">
                 <div class="form-row form-col-4" style="align-items: flex-end; margin-bottom: 0;">
                     <!-- Blood Group -->
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label for="searchBloodGroup">Patient Blood Group *</label>
+                        <label for="searchBloodGroup" data-i18n="lblPatientBloodGroup">Patient Blood Group *</label>
                         <select id="searchBloodGroup" class="form-control" required>
                             <option value="">-- Select Blood Group --</option>
                             <option value="A+">A Positive (A+)</option>
@@ -104,7 +120,7 @@
 
                     <!-- Component -->
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label for="searchComponent">Component Needed</label>
+                        <label for="searchComponent" data-i18n="lblComponentNeeded">Component Needed</label>
                         <select id="searchComponent" class="form-control">
                             <option value="whole_blood">Whole Blood</option>
                             <option value="platelets">Platelets / SDP</option>
@@ -115,7 +131,7 @@
 
                     <!-- Radius Filter -->
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label for="searchRadius">Distance Radius</label>
+                        <label for="searchRadius" data-i18n="lblDistanceRadius">Distance Radius</label>
                         <select id="searchRadius" class="form-control">
                             <option value="10">Within 10 km</option>
                             <option value="25" selected>Within 25 km</option>
@@ -127,14 +143,15 @@
 
                     <!-- City Filter -->
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label for="searchCity">City / District (Optional)</label>
+                        <label for="searchCity" data-i18n="lblCityOptional">City / District (Optional)</label>
                         <input type="text" id="searchCity" class="form-control" placeholder="e.g. New Delhi">
                     </div>
                 </div>
 
                 <!-- Submit Button Row -->
                 <div style="margin-top: 16px; display: flex; justify-content: flex-end;">
-                    <button type="submit" id="btnSearchDonors" class="btn btn-primary" style="padding: 11px 26px;">
+                    <button type="submit" id="btnSearchDonors" data-i18n="btnFindDonors" class="btn btn-primary"
+                        style="padding: 11px 26px;">
                         <i class="fa-solid fa-magnifying-glass"></i> Find Nearest Compatible Donors
                     </button>
                 </div>
@@ -142,7 +159,8 @@
                 <!-- Interactive Compatibility Visualizer Strip -->
                 <div id="compatibilityVisualizer" style="display: none;">
                     <div class="compat-strip">
-                        <span style="font-size: 13px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 6px;">
+                        <span
+                            style="font-size: 13px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 6px;">
                             <i class="fa-solid fa-code-branch"></i> Clinically Compatible Groups:
                         </span>
                         <div id="compatPillsContainer" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
@@ -153,9 +171,11 @@
 
         <!-- Search Results Section (Shown after search) -->
         <div id="donorResultsSection" style="display: none; margin-bottom: 30px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <h3 style="font-size: 18px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 8px;">
+                    <h3 data-i18n="directoryTitle"
+                        style="font-size: 18px; font-weight: 700; color: var(--secondary); display: flex; align-items: center; gap: 8px;">
                         <i class="fa-solid fa-users"></i> Compatible Donors Directory
                     </h3>
                     <span id="donorResultsCount" class="badge-status badge-success">0 Donors Found</span>
@@ -199,15 +219,19 @@
                 </div>
 
                 <p style="color: var(--text-secondary); margin-bottom: 20px;">
-                    Broadcast urgent patient blood requirements with doctor prescription upload for anti-fraud verification, urgency classification (Critical SOS / Urgent / Normal), and hospital GPS tracking.
+                    Broadcast urgent patient blood requirements with doctor prescription upload for anti-fraud
+                    verification, urgency classification (Critical SOS / Urgent / Normal), and hospital GPS tracking.
                 </p>
 
-                <div style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px;">
-                    <div style="font-size: 13px; font-weight: 700; color: var(--secondary); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                <div
+                    style="background: #F8FAFC; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px;">
+                    <div
+                        style="font-size: 13px; font-weight: 700; color: var(--secondary); margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
                         <i class="fa-solid fa-shield-halved"></i> Verification &amp; SOS Broadcast:
                     </div>
                     <p style="font-size: 13px; color: var(--text-secondary); margin: 0;">
-                        Prescription slips (JPG, PNG, PDF up to 5MB) uploaded by requesters are securely validated by our Multer verification engine before notifying nearby compatible donors.
+                        Prescription slips (JPG, PNG, PDF up to 5MB) uploaded by requesters are securely validated by
+                        our Multer verification engine before notifying nearby compatible donors.
                     </p>
                 </div>
 
@@ -231,15 +255,18 @@
                 </div>
 
                 <p style="color: var(--text-secondary); margin-bottom: 20px;">
-                    Registered donors configure their blood group, component capabilities (Whole Blood / Platelets / Plasma), GPS location coordinates, and confirm mandatory pre-donation health screening criteria.
+                    Registered donors configure their blood group, component capabilities (Whole Blood / Platelets /
+                    Plasma), GPS location coordinates, and confirm mandatory pre-donation health screening criteria.
                 </p>
 
-                <div id="donorPortalGuestView" style="padding: 16px; background: #F3F4F6; border-radius: var(--radius-md); margin-bottom: 18px;">
+                <div id="donorPortalGuestView"
+                    style="padding: 16px; background: #F3F4F6; border-radius: var(--radius-md); margin-bottom: 18px;">
                     <p style="font-weight: 600; color: var(--secondary); margin-bottom: 4px;">
                         <i class="fa-solid fa-circle-info"></i> Donor Portal:
                     </p>
                     <p style="font-size: 13px; color: var(--text-secondary);">
-                        To update your donor profile, component preferences, or directory availability, open the Donor Portal.
+                        To update your donor profile, component preferences, or directory availability, open the Donor
+                        Portal.
                     </p>
                 </div>
 
@@ -311,7 +338,7 @@
                     <div id="protectedApiOutput" class="response-box" style="margin-top: 14px; display: none;"></div>
                 </div>
             </div>
-            
+
             <!-- Phase 2: MySQL Database Status Card -->
             <div class="card">
                 <div class="card-header">
@@ -346,11 +373,13 @@
                 <ul class="checklist">
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 1:</strong> Architecture, Folder Structure &amp; Environment Setup (Verified)</span>
+                        <span><strong>Phase 1:</strong> Architecture, Folder Structure &amp; Environment Setup
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 2:</strong> MySQL Database Design, Tables &amp; Migration Scripts (Verified)</span>
+                        <span><strong>Phase 2:</strong> MySQL Database Design, Tables &amp; Migration Scripts
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
@@ -358,19 +387,23 @@
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 4:</strong> Donor Profile, Component Selection &amp; Medical Questionnaire (Verified)</span>
+                        <span><strong>Phase 4:</strong> Donor Profile, Component Selection &amp; Medical Questionnaire
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 5:</strong> Medical Blood Compatibility Matrix &amp; Smart Matching Engine (Verified)</span>
+                        <span><strong>Phase 5:</strong> Medical Blood Compatibility Matrix &amp; Smart Matching Engine
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 6:</strong> Geolocation &amp; Radius Search (Haversine Formula + Map) (Verified)</span>
+                        <span><strong>Phase 6:</strong> Geolocation &amp; Radius Search (Haversine Formula + Map)
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 7:</strong> Blood Request Creation &amp; Prescription Upload (Verified)</span>
+                        <span><strong>Phase 7:</strong> Blood Request Creation &amp; Prescription Upload
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
@@ -382,7 +415,8 @@
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 10:</strong> 90-Day Cooldown Engine &amp; Automated Cron Jobs (Verified)</span>
+                        <span><strong>Phase 10:</strong> 90-Day Cooldown Engine &amp; Automated Cron Jobs
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
@@ -390,15 +424,21 @@
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 12:</strong> Gamification Badges &amp; Dynamic PDF Certificates (Verified)</span>
+                        <span><strong>Phase 12:</strong> Gamification Badges &amp; Dynamic PDF Certificates
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
                         <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
-                        <span><strong>Phase 13:</strong> Blood Donation Camps &amp; Blood Banks Directory (Verified)</span>
+                        <span><strong>Phase 13:</strong> Blood Donation Camps &amp; Blood Banks Directory
+                            (Verified)</span>
                     </li>
                     <li class="checklist-item">
-                        <span class="check-icon check-pending">14-15</span>
-                        <span>Bilingual UI (EN/HI), PWA Support, Admin Dashboard &amp; Deployment</span>
+                        <span class="check-icon check-done"><i class="fa-solid fa-check"></i></span>
+                        <span><strong>Phase 14:</strong> Bilingual UI (EN/HI) &amp; Offline-Ready PWA (Verified)</span>
+                    </li>
+                    <li class="checklist-item">
+                        <span class="check-icon check-pending">15</span>
+                        <span>Admin Dashboard, Anti-Fraud Moderation &amp; Deployment</span>
                     </li>
                 </ul>
             </div>
@@ -411,7 +451,7 @@
             <!-- Top Voluntary Donors Leaderboard -->
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">
+                    <h2 data-i18n="leaderboardTitle" class="card-title">
                         <i class="fa-solid fa-trophy"></i> Community Blood Heroes Leaderboard
                     </h2>
                     <span class="badge-status badge-success" style="font-size: 11px;">Live Rankings</span>
@@ -429,17 +469,21 @@
             <!-- Public Certificate Verification Widget -->
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">
+                    <h2 data-i18n="verifyCertTitle" class="card-title">
                         <i class="fa-solid fa-award"></i> Verify Donation Certificate
                     </h2>
                     <span class="badge-status badge-pending" style="font-size: 11px;">Official Registry</span>
                 </div>
                 <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
-                    Enter a BloodConnect Certificate ID (e.g. <code>BC-CERT-...</code>) to verify authenticity of a voluntary blood donation.
+                    Enter a BloodConnect Certificate ID (e.g. <code>BC-CERT-...</code>) to verify authenticity of a
+                    voluntary blood donation.
                 </p>
                 <form id="verifyCertForm" style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <input type="text" id="verifyCertInput" class="form-control" placeholder="Enter Certificate ID (e.g. BC-CERT-...)" required style="flex: 1; min-width: 200px;">
-                    <button type="submit" id="btnVerifyCert" class="btn btn-primary" style="padding: 10px 18px; font-size: 13px;">
+                    <input type="text" id="verifyCertInput" class="form-control"
+                        placeholder="Enter Certificate ID (e.g. BC-CERT-...)" required
+                        style="flex: 1; min-width: 200px;">
+                    <button type="submit" id="btnVerifyCert" class="btn btn-primary"
+                        style="padding: 10px 18px; font-size: 13px;">
                         <i class="fa-solid fa-magnifying-glass"></i> Verify ID
                     </button>
                 </form>
@@ -451,18 +495,19 @@
 
     <!-- Footer -->
     <footer>
-        <div class="container">
-            BloodConnect &copy; 2026 | Saving Lives Together
+        <div class="container" data-i18n="footerText">
+            BloodConnect &copy; 2026 | Saving Lives Together | PWA Offline Ready
         </div>
     </footer>
 
     <!-- Leaflet.js Interactive Map Script -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- Scripts (with Cache-Busting Version Query) -->
-    <script src="js/config.js?v=20261230_03"></script>
-    <script src="js/api.js?v=20261230_03"></script>
-    <script src="js/auth.js?v=20261230_03"></script>
-    <script src="js/search.js?v=20261230_03"></script>
+    <script src="js/config.js?v=20261231_01"></script>
+    <script src="js/api.js?v=20261231_01"></script>
+    <script src="js/auth.js?v=20261231_01"></script>
+    <script src="js/i18n.js?v=20261231_01"></script>
+    <script src="js/search.js?v=20261231_01"></script>
     <script>
         const connectionBadge = document.getElementById('connectionBadge');
         const badgeText = document.getElementById('badgeText');
@@ -509,7 +554,7 @@
                 dbBadge.textContent = "Connected";
                 dbNameDisplay.textContent = data.database;
                 dbTablesCountDisplay.textContent = `${data.totalTables} / 6 Tables Ready`;
-                
+
                 const expectedTables = ['users', 'donor_profiles', 'blood_requests', 'request_responses', 'donation_history', 'camps'];
                 tableListContainer.innerHTML = expectedTables.map(tbl => {
                     const isPresent = data.tables.includes(tbl);
@@ -595,4 +640,5 @@
         });
     </script>
 </body>
+
 </html>

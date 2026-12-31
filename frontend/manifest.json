@@ -1,0 +1,19 @@
+{
+  "name": "BloodConnect - Emergency Blood Donor Finder",
+  "short_name": "BloodConnect",
+  "description": "Clinically verified emergency blood donor finder, SOS broadcast alerts, and blood banks directory.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#C8102E",
+  "background_color": "#F9FAFB",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

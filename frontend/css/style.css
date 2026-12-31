@@ -1653,6 +1653,59 @@ footer {
     gap: 14px;
 }
 
+/* ==========================================================================
+   Phase 14: Bilingual Toggle, PWA Install Pill & Offline Network Banner
+   ========================================================================== */
+.lang-toggle-btn {
+    border: 1px solid var(--border-color);
+    background: #F9FAFB;
+    color: var(--secondary);
+    border-radius: var(--radius-md);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.lang-toggle-btn:hover {
+    background: #F3F4F6;
+    border-color: #9CA3AF;
+}
+
+.pwa-install-btn {
+    border: 1px solid var(--primary);
+    background: #FEF2F2;
+    color: var(--primary);
+    border-radius: var(--radius-md);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.offline-banner {
+    background: #1F2937;
+    color: #FFFFFF;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+
 
 
 
